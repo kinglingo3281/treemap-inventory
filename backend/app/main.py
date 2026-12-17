@@ -12,7 +12,6 @@ from typing import Optional, Sequence
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import rasters as raster_mod
@@ -25,9 +24,6 @@ DETECT_DIR = DERIVED / "detections"
 CATALOG = ROOT / "data" / "raw" / "ofo" / "catalog"
 
 app = FastAPI(title="TreeMap AI", version=APP_VERSION)
-app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
-)
 
 
 @app.on_event("startup")
@@ -87,9 +83,9 @@ def _project_payload(pid: str, verbose: bool = True) -> dict:
     for role, path in groups[pid].items():
         try:
             info: RasterInfo = raster_mod.describe(path, role=role)
-            rasters.append(info.model_dump())
-        except Exception as e:  # unreadable raster must not kill the route
-            rasters.append({"path": str(path), "role": role, "error": str(e)})
+            rasters.append(info.model_dump(exclude={"path"}))
+        except Exception:  # unreadable raster must not kill the route
+            rasters.append({"role": role, "error": "unreadable raster"})
     payload = {
         "id": pid,
         "label": prov.get("label", pid),
@@ -206,9 +202,11 @@ def runs(pid: str) -> list[dict]:
     """Our own detection runs that have actually completed on disk."""
     out = []
     if DETECT_DIR.exists():
-        for p in sorted(DETECT_DIR.glob(f"{pid}*.geojson")):
+        for p in sorted(DETECT_DIR.glob("*.geojson")):
+            if not p.stem.startswith(pid + "_") or p.is_symlink():
+                continue
             meta_p = p.with_suffix(".meta.json")
-            if meta_p.exists():
+            if meta_p.is_file() and not meta_p.is_symlink():
                 try:
                     out.append(json.loads(meta_p.read_text()))
                 except json.JSONDecodeError:
@@ -219,7 +217,7 @@ def runs(pid: str) -> list[dict]:
 @app.get("/api/projects/{pid}/detections/{run_id}.geojson")
 def detections(pid: str, run_id: str) -> JSONResponse:
     p = DETECT_DIR / f"{run_id}.geojson"
-    if not p.exists() or not p.name.startswith(pid):
+    if not p.is_file() or p.is_symlink() or not p.stem.startswith(pid + "_"):
         raise HTTPException(404, "run output not found")
     return JSONResponse(json.loads(p.read_text()))
 
@@ -230,5 +228,3 @@ def index() -> FileResponse:
     if not idx.exists():
         return JSONResponse({"app": "TreeMap AI backend", "ui": "frontend/index.html missing"}, status_code=200)
     return FileResponse(idx)
-
-

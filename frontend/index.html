@@ -37,7 +37,7 @@
 <div id="map"></div>
 <aside id="panel">
   <h1>TreeMap AI</h1>
-  <div class="muted">Open Forest Observatory orthomosaics + real detections</div>
+  <div class="muted">Aerial canopy analysis · Open Forest Observatory</div>
   <div id="health" class="muted">checking API…</div>
 
   <h2>Project</h2>
@@ -66,6 +66,11 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const say = (m) => { $('status').textContent = m; };
+function esc(value) {
+  const span = document.createElement('span');
+  span.textContent = String(value);
+  return span.innerHTML;
+}
 const API = '';  // same origin
 
 const map = new maplibregl.Map({
@@ -81,8 +86,8 @@ async function j(url) { const r = await fetch(API + url); if (!r.ok) throw new E
 async function boot() {
   try {
     const h = await j('/api/health');
-    $('health').innerHTML = `API <span class="badge">ok ${h.version}</span> rasters on disk: ${h.rasters_present}`;
-  } catch (e) { $('health').innerHTML = `<span class="badge warn">API unreachable</span> ${e.message}`; return; }
+    $('health').innerHTML = `API <span class="badge">ok ${esc(h.version)}</span> rasters on disk: ${esc(h.rasters_present)}`;
+  } catch (e) { $('health').innerHTML = `<span class="badge warn">API unreachable</span> ${esc(e.message)}`; return; }
   const projects = await j('/api/projects').catch(() => []);
   const sel = $('projectSel');
   sel.innerHTML = projects.length ? '' : '<option value="">no rasters downloaded yet</option>';
@@ -116,12 +121,12 @@ async function loadProject(pid) {
   const roles = (p.rasters || []).map(r => r.role);
   $('prov').innerHTML = `
     <table>
-      <tr><td>Mission</td><td>${p.mission_id || '?'} ${p.capture_date ? '(' + p.capture_date + ')' : ''}</td></tr>
-      <tr><td>Plots</td><td>${(p.plot_ids||[]).join(', ') || '—'}</td></tr>
-      <tr><td>License</td><td>${p.license || '?'}</td></tr>
-      <tr><td>Attribution</td><td>${p.attribution || '?'}</td></tr>
-      <tr><td>Original CRS</td><td>${p.crs_original || '?'}</td></tr>
-      <tr><td>Rasters</td><td>${(p.rasters||[]).map(r=>`${r.role} ${r.width}x${r.height} ${r.crs||''}`).join('<br>')}</td></tr>
+      <tr><td>Mission</td><td>${esc(p.mission_id || '?')} ${esc(p.capture_date ? '(' + p.capture_date + ')' : '')}</td></tr>
+      <tr><td>Plots</td><td>${esc((p.plot_ids||[]).join(', ') || '—')}</td></tr>
+      <tr><td>License</td><td>${esc(p.license || '?')}</td></tr>
+      <tr><td>Attribution</td><td>${esc(p.attribution || '?')}</td></tr>
+      <tr><td>Original CRS</td><td>${esc(p.crs_original || '?')}</td></tr>
+      <tr><td>Rasters</td><td>${(p.rasters||[]).map(r=>`${esc(r.role)} ${esc(r.width)}x${esc(r.height)} ${esc(r.crs||'')}`).join('<br>')}</td></tr>
     </table>`;
   $('attr').innerHTML = `Imagery &amp; field data: Open Forest Observatory contributors (see mission metadata). Detections labelled “ours” were produced by the model/geometric run named in Runs; OFO precomputed products are never shown as ours. Ground points are surveyed stems, not canopy crowns.`;
 
@@ -140,7 +145,7 @@ async function loadProject(pid) {
   let runs = [];
   try { runs = await j(`/api/projects/${pid}/runs`); } catch {}
   $('runs').innerHTML = runs.length
-    ? runs.map(r => `<div class="badge">${r.run_id}</div> <span class="muted">${r.model_id||r.method||''} · ${r.n_features??'?'} features${r.status&&r.status!=='succeeded'?' · '+r.status:''}</span>`).join('<br>')
+    ? runs.map(r => `<div class="badge">${esc(r.run_id)}</div> <span class="muted">${esc(r.model_id||r.method||'')} · ${esc(r.n_features??'?')} features${esc(r.status&&r.status!=='succeeded'?' · '+r.status:'')}</span>`).join('<br>')
     : '<span class="muted">no detection runs on disk yet</span>';
   if (runs.length) {
     try {
@@ -205,7 +210,7 @@ map.on('click', (ev) => {
   if (!f) { $('sel').innerHTML = '<span class="muted">Nothing here.</span>'; return; }
   const p = f.properties || {};
   const rows = Object.entries(p).filter(([,v]) => v !== null && v !== '' && v !== undefined)
-    .map(([k,v]) => `<tr><td>${k}</td><td>${String(v).slice(0,90)}</td></tr>`).join('');
+    .map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v).slice(0,90))}</td></tr>`).join('');
   $('sel').innerHTML = `<table>${rows}</table>`;
 });
 
