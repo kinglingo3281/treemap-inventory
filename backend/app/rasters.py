@@ -23,7 +23,7 @@ from PIL import Image
 from pyproj import Transformer
 from rasterio.enums import Resampling
 from rasterio.vrt import WarpedVRT
-from rasterio.windows import from_bounds
+from rasterio.windows import Window, from_bounds
 
 from .config import TILE_SIZE
 from .models import RasterInfo
@@ -132,6 +132,14 @@ class TileRenderer:
             self._src = None
 
     def _read_window(self, z: int, x: int, y: int) -> Optional[np.ndarray]:
+        """Read one Web Mercator tile as a masked array, clamped to the dataset.
+
+        ``WarpedVRT`` refuses boundless reads, so we intersect the tile window
+        with the VRT extent, read that sub-window, and paste it into a
+        nodata-filled canvas at the correct pixel offset. Areas outside the
+        dataset therefore stay *masked* (transparent) instead of inventing data
+        or raising a 500.
+        """
         import mercantile
 
         vrt = self._open()
@@ -139,21 +147,43 @@ class TileRenderer:
             tb = mercantile.xy_bounds(x, y, z)
         except Exception:
             return None
-        win = from_bounds(tb.left, tb.bottom, tb.right, tb.top, transform=vrt.transform)
-        cols, rows = int(math.ceil(win.width)), int(math.ceil(win.height))
-        if cols <= 0 or rows <= 0 or cols > 40000 or rows > 40000:
+        tile_win = from_bounds(tb.left, tb.bottom, tb.right, tb.top, transform=vrt.transform)
+        if tile_win.width <= 0 or tile_win.height <= 0:
             return None
-        out_w = min(cols, TILE_SIZE * 2)
-        out_h = min(rows, TILE_SIZE * 2)
-        data = vrt.read(
-            window=win,
-            boundless=True,
+        if tile_win.width > 40000 or tile_win.height > 40000:
+            return None  # absurd zoom mismatch; let the client zoom in
+
+        # Tile extent in VRT pixel space, then clamped to real raster extent.
+        c0, r0 = tile_win.col_off, tile_win.row_off
+        c1, r1 = c0 + tile_win.width, r0 + tile_win.height
+        cc0, rr0 = max(c0, 0.0), max(r0, 0.0)
+        cc1, rr1 = min(c1, float(vrt.width)), min(r1, float(vrt.height))
+        if cc1 <= cc0 or rr1 <= rr0:
+            return None
+
+        # Keep roughly one screenful of pixels per tile at any zoom.
+        out_w = max(8, min(int(math.ceil(tile_win.width)), TILE_SIZE * 2))
+        out_h = max(8, min(int(math.ceil(tile_win.height)), TILE_SIZE * 2))
+
+        full = np.ma.masked_all((vrt.count, out_h, out_w), dtype=np.float64)
+        sx = out_w / float(tile_win.width)
+        sy = out_h / float(tile_win.height)
+        ox = int(round((cc0 - c0) * sx))
+        oy = int(round((rr0 - r0) * sy))
+        sw = int(round((cc1 - cc0) * sx))
+        sh = int(round((rr1 - rr0) * sy))
+        ox = max(0, min(ox, out_w - 1))
+        oy = max(0, min(oy, out_h - 1))
+        sw = max(1, min(sw, out_w - ox))
+        sh = max(1, min(sh, out_h - oy))
+
+        sub = vrt.read(
+            window=Window(cc0, rr0, cc1 - cc0, rr1 - rr0),
             masked=True,
-            out_shape=(vrt.count, out_h, out_w),
-        )
-        if not data.mask.all():
-            return data
-        return data
+            out_shape=(vrt.count, sh, sw),
+        ).astype("float64")
+        full[:, oy : oy + sh, ox : ox + sw] = sub
+        return full
 
     # -- public ------------------------------------------------------------
     def render_png(self, z: int, x: int, y: int, mode: str = "rgb", hillshade: bool = False) -> Optional[bytes]:

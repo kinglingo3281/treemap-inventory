@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Sequence
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
@@ -69,6 +69,12 @@ def _raster_roles() -> dict[str, dict[str, Path]]:
         pid = parts[0]
         groups.setdefault(pid, {})[role] = p
     return groups
+
+
+def _sql_in(col: str, values: Sequence[str]) -> str:
+    """Safe SQL IN() clause for catalog filtering (identifier-quoted, literal-escaped)."""
+    vals = ", ".join("'" + str(v).replace("'", "''") + "'" for v in values)
+    return f'"{col}" IN ({vals})'
 
 
 def _project_payload(pid: str, verbose: bool = True) -> dict:
@@ -152,10 +158,12 @@ def ground_geojson(pid: str, plot_id: Optional[str] = None) -> JSONResponse:
     plot_ids = [plot_id] if plot_id else prov.get("plot_ids", [])
     if not plot_ids:
         raise HTTPException(404, f"no plot ids known for {pid}")
-    gdf = gpd.read_file(trees_p, filters={"plot_id": plot_ids})
+    # ``filters={...}`` is silently ignored by the GPKG driver, which used to
+    # return every stem in the catalog; use an SQL WHERE clause instead.
+    gdf = gpd.read_file(trees_p, where=_sql_in("plot_id", plot_ids))
     gdf = gdf.to_crs("EPSG:4326")
-    keep = [c for c in ("tree_id", "species_scientific", "species_local", "height",
-                        "dbh", "crown_diameter", "plot_id") if c in gdf.columns]
+    keep = [c for c in ("plot_id", "subplot_id", "height", "dbh", "species_code",
+                        "live_dead", "crown_width_1", "crown_width_2") if c in gdf.columns]
     gdf = gdf[keep + ["geometry"]]
     gj = json.loads(gdf.to_json())
     gj["metadata"] = {
@@ -183,9 +191,10 @@ def plots_geojson(pid: str) -> JSONResponse:
     plot_ids = prov.get("plot_ids", [])
     if not plot_ids:
         raise HTTPException(404, "no plot ids known")
-    gdf = gpd.read_file(plots_p, filters={"plot_id": plot_ids}).to_crs("EPSG:4326")
-    keep = [c for c in ("plot_id", "project_name", "license_short", "survey_date",
-                        "plot_area_ha", "min_dbh", "height_measured") if c in gdf.columns]
+    gdf = gpd.read_file(plots_p, where=_sql_in("plot_id", plot_ids)).to_crs("EPSG:4326")
+    keep = [c for c in ("plot_id", "project_name", "investigator_names", "license_short",
+                        "survey_date", "survey_date_approx", "plot_area_ha", "min_dbh",
+                        "top_species", "withhold_from_training") if c in gdf.columns]
     gdf = gdf[keep + ["geometry"]]
     return JSONResponse(json.loads(gdf.to_json()))
 
