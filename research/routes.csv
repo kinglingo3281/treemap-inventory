@@ -1,0 +1,1 @@
+site_id,route_id,pass_id,method,firmware,mode,mount_clearance_cm,speed_m_s,weather,light,route_m,frames,retained_frames,valid_pose_m,gps_seconds,setup_min,capture_min,review_min,recapture_min,export_min,compute_min,peak_ram_gb,storage_gb,other_cost_usd,accepted_records

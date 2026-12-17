@@ -1,0 +1,1 @@
+site_id,route_id,pass_id,reference_id,candidate_id,decision,reason,clear_views,view_span_deg,local_error_m,absolute_error_m,dbh_estimate_cm,absolute_dbh_error_cm,geo_status,review_seconds,revisit,final_status
