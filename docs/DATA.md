@@ -1,8 +1,8 @@
 # Data handling and reproducibility
 
-## Code review
+## Development inputs
 
-Use an extracted snapshot of the review branch in a fresh directory. Git history on the original private repository still contains historical build logs. A branch is not an access boundary. Do not grant access to unrelated repositories, prior session transcripts, credentials, customer exports or residential imagery. Confirm ownership and the current coding programme terms before sharing. Keep the code review limited to the included synthetic examples and tests. These require no catalogue, API key, camera, GPS or external service. Use anonymous block codes and keep recordings and review outputs outside Git.
+The default tests generate their own examples. Keep private material outside the checkout. Never commit raw captures, derived records, machine logs, access credentials, customer data or reviewed exports. Check staged changes and history before granting external access. Confirm rights to source code, dependencies, field records and imagery separately. A public test fixture is not a licence for commercial training or redistribution.
 
 ## Existing imagery workflow
 

@@ -1,13 +1,6 @@
-# Short camera check
+# Video input reference
 
-Use a short, trusted original recorded with permission on a quiet route. Avoid bystanders and identifying details. Disable audio where available and verify the file. Keep the original segments and sidecars intact on encrypted storage outside Git. Protect derived frames, timing files and logs the same way. There is no automatic redaction. Work offline. Use only synthetic files in shared coding sessions.
-
-## Acquisition experiment
-
-1. Try a rigid centred backpack pole just high enough to clear the head. Check stability, clearance and visible blind zones in a short preview. Record mount geometry, guards, lens changes, firmware, mode and light.
-2. Start with a stationary few seconds, then walk normally, move slightly sideways, turn, return and stop. Try 60 seconds in X5 standard 360 8K30 daylight and repeat at 5.7K60. Inspect blur, clipping, pole movement and occlusions. An optional timestamped phone track supplies approximate context only.
-3. Keep the native file. Reframing, trimming, stabilisation or re-encoding can remove timing data. A stitched preview can help inspection. Geometry will require calibrated rays from original lenses.
-4. Review from another permitted viewpoint if there is a blind zone. Looking around from one position cannot reveal a trunk behind an opaque obstacle.
+The default development path uses synthetic clips. These commands describe existing trusted, authorised files. Keep native inputs and generated previews outside Git. No automatic audio or identity redaction is provided.
 
 ## Command contract
 
@@ -25,3 +18,5 @@ The X5 reader scans all timestamps and estimates median cadence on the first 3,0
 Exit 2 indicates warnings. Exit 0 only means the enabled checks were clear. A command failure is a separate error. Never treat a structurally plausible file as a calibrated rig.
 
 In report.json each track consists of zero-based frame and preview column pairs. Red marks in review.jpg show sampled proposals, including short-lived ones. Only unambiguous links within 16 pixels survive, with at least three consecutive observations. Gaps in video timing suppress tracks. Frame numbers and decoded timestamps remain available in the report and per-stream CSVs. Review still images for low contrast and shadows. A quiet interval cannot prove an empty street. Shapes include poles, signs and building edges.
+
+Open the generated index.html locally for [review](REVIEW.md). Rebuild the page beside an existing report with `python -m ground.desk PATH_TO_REPORT_FOLDER`.

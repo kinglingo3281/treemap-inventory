@@ -1,20 +1,30 @@
-# Walking inventory engineering plan
+# Software roadmap
 
-Success means a reviewer can open the evidence for each proposed stem, distinguish repeated views from neighbouring trees and request a short second pass where coverage is weak. Aerial data can supplement a project when available. The Pi and accelerator belong to a possible live aerial viewer. Neither is required for street capture.
+The core question is how many missed trees a reviewer can recover per extra minute of work. Measure unique accepted assets, total review time, false alarms and revisits together. Every stage below can start with generated or authorised recorded data.
 
-## Before rental
+## Current engineering work
 
-1. Keep replay and the negative controls green. Extend the simulator to a rotating rig with distortion, realistic pitch, clock offsets, two adjacent stems, poles and a moving obstruction. Remove the pose sidecar from the visual solver and retain it as independent scoring truth.
-2. Implement intrinsic and relative lens calibration loading with explicit unsupported profiles. Project native pixels to unit rays and perspective tiles with a validity mask. Test round trips, overlap and seam duplicates. Keep each set of simultaneous views at a single rig pose with fixed lens extrinsics.
-3. Estimate a trajectory locally using feature correspondences, outlier rejection and rig bundle adjustment. Test a CPU reconstruction baseline first. Mask the wearer and moving objects. Report lost segments, reprojection residuals and return-loop drift. Reject poor parallax. Compare the recovered path against held-out synthetic poses after a single similarity alignment. Do not use that alignment to estimate operating scale.
-4. Solve device clock offset, rotation into the inertial frame, gravity, bias and scale over windows with varied motion. Reject weak excitation, inconsistent windows or clock jumps. Use the original exposure times. Missing information must leave the reconstruction in arbitrary units.
-5. Seek an authorised untrimmed X5 outdoor clip with accessible calibration and sensor data. Run the same checks on both lenses. If no sample can be obtained, a short loan or rental for data acquisition alone is the remaining hardware experiment. Defer a multi-day mapping rental.
+| Stage | Build | Evidence needed to advance |
+|---|---|---|
+| 1. Optical model | Extend the single synthetic lens to a rigid pair with calibrated overlap, lens distortion and clock offsets | Round-trip projection, seam duplicate checks and unknown-profile rejection across multiple generated rigs |
+| 2. Visual motion | Extract and match features directly from frames. Chain two-view estimates, optimize a common trajectory and check loop closure | Hide the pose sidecar from the solver. Score path shape on unseen turns, repeated textures, moving vehicles, blur and tracking loss. Reject missing parallax |
+| 3. Scale | Align exposure and inertial clocks. Estimate rotation, gravity, bias and scale in windows | Inject resets, drift and constant speed. Unobservable runs must return no metric output. Report scale error before any truth alignment |
+| 4. Recognition | Compare stem masks and base observations with the current vertical-band baseline | Blind negatives with signs, poles, fences and the indoor panorama. Score forks, adjacent stems and repeats separately |
+| 5. Coverage | Build per-side visibility intervals using scene depth and viewing directions. Suggest return segments | Simulate parked vehicles and permanent obstructions. Compare with a second pass of equal length. Measure missed gaps and avoidable return distance |
+| 6. Inventory | Persistent IDs, duplicate adjudication, merge and split history, validated attributes and evidence links | A repeated walk must retain asset identity. Two adjacent trees must remain distinct. Removal and replanting must preserve prior records |
+| 7. Field operations | Inspection forms, assignments, offline edits, return evidence, QA, permissions and progress summaries | Test two conflicting offline edits, reassignment, failed uploads, replayed events, rejection, reopening and recovery from backup |
+| 8. Delivery | Local metric layers, separately verified GIS transforms, GeoPackage interchange and client field mappings | Round-trip IDs, CRS, units, nulls and evidence. Withhold unsupported dimensions and unverified geographic output |
+| 9. Release engineering | Versioned jobs, resumable processing, logging without private records, deletion and retention, dependency locks, CI, installer and resource benchmarks | Reproducible clean installs, malformed input tests, interrupted jobs, disk exhaustion, large routes, accessibility and browser checks |
 
-## After real pose recovery
+## Limits of the current experiments
 
-Replace preview bands with stem masks and base observations. Associate across frames using bearing, appearance and projected geometry. Keep ambiguous neighbours separate. Build a per-side visibility record from multiple viewpoints, distinguishing blocked, uncertain and unseen. Compare predicted gaps to reviewer labels and recommend only the shortest useful permitted return segments.
+The relative pose solver consumes matched pixels. The synthetic inventory demo still consumes a supplied trajectory. Passing both tests does not link them into visual odometry. Use held-out environments and fixed evaluation rules before changing thresholds. A similarity fit may score shape, never scale. A single camera position cannot see through an opaque obstruction.
 
-Store session, segment, lens, exposure time, source frame, track, reviewed tree ID, reason, confidence and coordinate frame separately. Keep unscaled, local metric and verified geographic layers distinct. No required base map or RTK. A phone trace can suggest a rough route. Withhold absolute output if independent validation is unavailable. Test GeoPackage and client GIS round trips with synthetic IDs before handling client records. Leave diameter, species, condition and risk blank until individually justified.
+The existing aerial branch of the software can supply separate canopy context. Keep it optional. The ground workflow must operate without an aerial layer, mandatory GPS, RTK, surveyed markers, internet or regional datasets.
+
+## Later independent validation
+
+Software readiness and field evidence are separate milestones. Equipment decisions are outside the current development cycle. Only independent observations can validate physical performance. No proposed threshold below is a customer guarantee.
 
 ## Validation and stop rules
 
@@ -22,7 +32,7 @@ These are proposed engineering decisions. They are neither published performance
 
 | Gate | Test | Decision |
 |---|---|---|
-| G0 · camera | One original 60-second recording plus a longer recording with a file boundary. Test both modes, a stationary opening, sideways motion, turn and return. | Decode both lenses, calibrations, time-aligned motion and exposures. Verify time-varying GPS separately. If unavailable, fix ingestion before a long rental or field day. |
+| G0 · input | Replay intact and interrupted native camera recordings. Compare both lens streams, calibration, motion and exposure clocks | Report missing evidence and reject unsupported layouts before measurement |
 | G1 · geometry | Reconstruct an authorised 50–100 m loop, independently repeat it. Validate inter-object distances on 10 or more withheld pairs. Include slopes and close pairs later. | Target ≥95% tracked survey length, median absolute relative distance error ≤3% and p95 ≤8%. Report rejected sections. No scale-dependent output if unsuccessful. |
 | G2 · inventory | First 30–50 visible stems, then at least 150 eligible trees across open, parked-car and canopy/building blocks. Include completely hidden trees, saplings, poles and forks. | Target ≥90% recall on visible trees, ≥95% precision and ≤3% duplicate records. Report all-tree recall separately. If accuracy disappoints, isolate coverage, recognition and association failures. |
 | G3 · differentiation | Compare normal tablet workflow, one walking pass, and walk plus targeted recapture. If available, add the contractor's vehicle capture on the same blocks. | Target recovery of at least half the recoverable misses with ≤25% of initial route length repeated. Compare against an equal-length unguided return. Price the extra review time. |
@@ -30,7 +40,7 @@ These are proposed engineering decisions. They are neither published performance
 | G5 · diameter | Blindly measure at least 50 regular stems spanning size, distance and lighting. Compare to independent diameter tapes using the same protocol. | Initial target median absolute error ≤3 cm and p90 ≤6 cm on at least 70% of eligible ordinary stems. Publish rejection rate and size-stratified errors. Keep failed dimensions blank. |
 | G6 · operations | Repeat at a different site with a different operator and a blinded reference census. Test the actual GIS round trip. | All client quality criteria must hold and end-to-end person-minutes per accepted tree should fall ≥25% including setup, inspection, revisits and editing. Benchmark compute cost and delivery time separately. |
 
-**No markers in production.** The independent crew or reviewer can measure validation distances and sample diameters after capture. Keep those values out of the reconstruction. Never align a test to the same tree positions used to score it. A repeat walk measures repeatability, not absolute accuracy. Report uncertainty around small samples. Even zero misses in 100 independent trees leaves a roughly 3% one-sided upper bound on the miss rate at 95% confidence. Trees on one block can share errors. Repeat across blocks and seasons before making broad claims.
+**Validation stays independent.** The independent crew or reviewer can measure validation distances and sample diameters after capture. Keep those values out of the reconstruction. Never align a test to the same tree positions used to score it. A repeat walk measures repeatability, not absolute accuracy. Report uncertainty around small samples. Even zero misses in 100 independent trees leaves a roughly 3% one-sided upper bound on the miss rate at 95% confidence. Trees on one block can share errors. Repeat across blocks and seasons before making broad claims.
 
 **Counting rules.** A matched candidate is a single reviewed tree assigned to one eligible reference. Additional matches are duplicates and false positives. Unmatched references are misses. Report visible recall and total recall, each with its denominator. Precision is matched unique trees divided by all proposed tree records. Log uncertain objects separately and score all candidates before correction, then the accepted layer. For coverage, compare flagged intervals with a blind review of independently labelled occlusions. Report both missed blind zones and unnecessary revisit distance.
 
