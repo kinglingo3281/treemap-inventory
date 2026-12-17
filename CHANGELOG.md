@@ -1,6 +1,12 @@
 # Development history
 
-## Current software iteration
+## Aerial documentation and replay
+
+- Restored the October survey record and archived the initial pipeline, schema, milestone plan and data-source notes. Recovered the separately packaged v0.2 scope, segmentation, UI and acceptance specifications.
+- Restored three interface concepts and the ground feasibility study with its simulation and evaluation materials.
+- Added a translation-only image mosaic, multi-view lookup for synthetic canopy peaks and recorded preview checks. These are new software tests, separate from the original raster run.
+
+## Street review and geometry
 
 - Added offline review of sampled evidence, visibility gaps, return requests and decision history.
 - Added a synthetic fisheye camera model and robust two-view relative pose test using supplied correspondences.

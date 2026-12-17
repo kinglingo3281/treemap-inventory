@@ -1,8 +1,23 @@
-# Software roadmap
+# TreeMap software roadmap
 
 The core question is how many missed trees a reviewer can recover per extra minute of work. Measure unique accepted assets, total review time, false alarms and revisits together. Every stage below can start with generated or authorised recorded data.
 
-## Current engineering work
+## Work that precedes any equipment decision
+
+The original drone application and the street workflow share evidence management. Work through the following software stages with generated or authorized recorded inputs. The walking path is the first new capture priority. Keep the original map and raster CLI usable at every stage.
+
+| Aerial and shared work | Deliverable | Acceptance evidence |
+|---|---|---|
+| Preserve the prepared-raster path | Independent reproduction manifest, small licensed raster fixture, service and viewer regression suite | Test projection, nodata, alpha, tile edges, bounds, map clicks, run switching and reference separation. Compare v1 and v2 explicitly |
+| Crown geometry and RGB | Marker-based masks, polygonization, independent image detector and disagreement layer | Pass the [v0.2 criteria](archive/ARC_V02_ACCEPTANCE.md) on actual raster inputs. Include zero detections and attribution |
+| Raw photos and video | Quality filtering, feature correspondences, pose graph, reconstruction worker and original-frame references | Restore a known surface and camera path from images. Repeat without GPS. Detect deliberate gaps and disconnected strips |
+| 2D and 3D inspection | Linked original views, overhead map, height surface, point cloud and selected asset history | Preserve selected IDs across views. Disable absent layers and metric tools when scale is unknown |
+| FPV observation | Replay timing, coverage, provisional tracks and reconciliation to the final product | Test link loss and stale telemetry. Reproduce the desktop result without the observer |
+| Unified inventory | Explicit association proposals, durable IDs and evidence-preserving review | Resolve a shared crown, forked tree, leaning trunk, missing side and replacement planting. Keep unresolved cases visible |
+
+The [aerial guide](../aerial/README.md), [FPV design](FPV.md), [operations specification](OPERATIONS.md) and [historical design archive](archive/README.md) contain the detailed criteria. A production candidate also needs repeatable builds, offline deployment, data recovery and browser verification. The following table describes engineering dependencies. It does not imply any of these stages is complete.
+
+## Walking and operational engineering
 
 | Stage | Build | Evidence needed to advance |
 |---|---|---|
