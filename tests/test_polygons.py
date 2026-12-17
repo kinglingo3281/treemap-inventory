@@ -79,3 +79,29 @@ class PolygonIO(unittest.TestCase):
         self.assertEqual(meta["n_features"],2)
         with self.assertRaises(ValueError):
             extract(self.path,[20,0,90,1])
+
+    def test_separate_register(self):
+        from inventory.geopackage import package
+        run = publish("test",self.path,self.path.parent,attribution="generated")
+        crowns = json.loads((self.path.parent/(run+".geojson")).read_text())
+        records = dict(revision=2,assets={"T1":dict(active=True,inspections=[
+            dict(revision=2,stem_count=1,dbh_cm=None,protocol=None)])},links={"A":"T1"},tasks={})
+        dest = self.path.parent/"survey.gpkg"
+        self.assertEqual(package(records,dest,crowns)["canopy_estimates"],2)
+        ds = ogr.Open(str(dest))
+        self.assertEqual(ds.GetLayerByName("assets").GetGeomType(),ogr.wkbNone)
+        self.assertEqual(ds.GetLayerByName("assets").GetNextFeature()["asset_id"],"T1")
+        self.assertIsNone(ds.GetLayerByName("inspections").GetNextFeature()["dbh_cm"])
+        layer = ds.GetLayerByName("canopy_estimates")
+        self.assertEqual(layer.GetSpatialRef().GetAuthorityCode(None),"4326")
+        first = layer.GetNextFeature()
+        self.assertTrue(-76 < first.GetGeometryRef().Centroid().GetX() < -74)
+        with self.assertRaises(ValueError):
+            package(records,dest,crowns)
+        for ring in crowns["features"][0]["geometry"]["coordinates"]:
+            for pt in ring:
+                pt[0]+=300
+        invalid = self.path.parent/"invalid.gpkg"
+        with self.assertRaises(ValueError):
+            package(records,invalid,crowns)
+        self.assertFalse(invalid.exists())
