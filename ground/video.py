@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 from .x5 import inspect, export_raw
+from .desk import render
 
 LIMIT = 90
 
@@ -169,6 +170,7 @@ def run(path, folder, kind, step=10):
     report = dict(kind=kind, camera=camera, streams=streams, review=sorted(set(flags)),
                   status="evidence_only", stride=step)
     (folder / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+    render(folder)
     return report
 
 

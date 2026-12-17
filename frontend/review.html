@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>TreeMap · Evidence review</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5ef;color:#19392f;font:16px/1.45 system-ui;margin:0}
+header,main{max-width:1210px;margin:auto;padding:22px 3%}header,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{border-bottom:1px solid #cad5ca}strong{font-size:21px;margin-right:auto}
+main{display:grid;grid-template-columns:235px minmax(0,1fr);gap:30px}
+small,label{font-weight:600;font-size:13px}h1{font-size:24px;margin:5px 0}
+button,select,textarea,input{font:inherit;border:1px solid #b6c6bc;border-radius:8px;padding:9px;background:white;color:inherit}
+button,select{cursor:pointer}button:hover,button[aria-current=true],#record{background:#174b3a;color:white}
+nav{max-height:72vh;overflow:auto}nav button{display:block;width:100%;text-align:left;margin:6px 0;font-size:14px}
+figure{background:#122820;margin:14px 0;position:relative;border-radius:10px;overflow:hidden}
+img{display:block;width:100%}#mark{position:absolute;top:50%;height:34%;border-left:3px solid #ffb348;box-shadow:0 0 2px black}
+#slide{flex:1;min-width:95px;accent-color:#21533c}textarea{width:100%;margin:8px 0}#warn,#msg{color:#87441e}
+#log{white-space:pre-wrap;overflow-wrap:anywhere}#actor{width:110px}
+@media(max-width:740px){main{display:block}nav{display:flex;gap:6px}nav button{min-width:145px}header{padding:12px}strong{width:100%}}
+</style>
+<header><strong>TreeMap / Evidence review</strong><small id="progress"></small>
+<button id="save">Export review</button><button id="load">Resume</button><input hidden id="file" type="file" accept=".json"></header>
+<main><aside><small>REVIEW QUEUE</small><nav id="list" aria-label="Review items"></nav></aside>
+<section><small id="warn"></small><h1 id="title">Generate this page with ground.video</h1>
+<div id="reason"></div><figure><img id="photo" alt="Selected evidence frame"><span id="mark"></span></figure>
+<div class="bar"><input type="range" aria-label="Evidence frame" id="slide" min="0"><span id="stamp"></span></div>
+<p class="bar"><label>Reviewer code <input id="actor" maxlength="16" placeholder="R1"></label>
+<select id="action" aria-label="Action"></select><button id="record">Record decision</button></p>
+<label>Reason or revisit instructions<textarea id="reasonText" rows="2" maxlength="400" placeholder="Use anonymous references. Leave out names and addresses."></textarea></label>
+<div role="status" id="msg"></div><small>DECISION HISTORY</small><p id="log"></p>
+<small>Local session · Export before closing. Sightings can repeat. No verified inventory or coordinates.</small></section></main>
+<script>
+const report=/*REPORT*/null;
+const el=id=>document.getElementById(id);
+let events=[],selected=0,dirty=false;
+function choices(item,prior){
+  if(prior?.action==='Submit sighting')return ['Approve sighting','Return for review'];
+  if(prior?.action==='Request revisit')return ['Report return visit','Reopen'];
+  if(prior?.action==='Report return visit')return ['Close revisit','Request revisit'];
+  if(['Close revisit','Approve sighting','Dismiss','Reviewed'].includes(prior?.action))return ['Reopen'];
+  return item.kind==='Sighting'?['Submit sighting','Dismiss','Request revisit']:['Request revisit','Reviewed'];
+}
+function validate(history,event){
+  const item=report.items.find(i=>i.id===event.id);
+  const prior=history.findLast(e=>e.id===event.id);
+  if(!item||!item.views.some(v=>v.frame===event.frame)||!choices(item,prior).includes(event.action)
+    ||typeof event.actor!=='string'||!/^[A-Z0-9_-]{1,16}$/.test(event.actor)
+    ||typeof event.note!=='string'||!event.note.trim()||event.note.length>400
+    ||typeof event.at!=='string'||!Number.isFinite(Date.parse(event.at)))throw Error('Check reviewer code, decision and reason.');
+  if(['Approve sighting','Close revisit'].includes(event.action)&&event.actor===prior.actor)
+    throw Error('Use a different reviewer for this check.');
+}
+function showFrame(){
+  const v=report.items[selected].views[+el('slide').value];
+  el('photo').src=v.file;
+  el('mark').hidden=v.x===null;
+  el('mark').style.left=v.x+'%';
+  el('stamp').textContent='Frame '+v.frame+' · '+v.t.toFixed(3)+' s';
+}
+function draw(){
+  const current=report.items[selected], history=events.filter(e=>e.id===current.id);
+  const states=new Map(events.map(e=>[e.id,e.action]));
+  const revisits=[...states.values()].filter(a=>a==='Request revisit').length;
+  el('progress').textContent=states.size+' / '+report.items.length+' touched · '+revisits+' open revisits';
+  el('warn').textContent=report.warnings.join(' · ');
+  el('list').replaceChildren(...report.items.map((i,n)=>{
+    const b=document.createElement('button');
+    b.textContent=i.id+' · '+i.kind+' / '+(states.get(i.id)||'New');
+    b.setAttribute('aria-current',String(n===selected));
+    b.onclick=()=>{selected=n;draw()};return b;
+  }));
+  el('title').textContent=current.id+' · '+current.kind;
+  el('reason').textContent=current.reason;
+  el('slide').max=current.views.length-1;
+  el('slide').value=0;showFrame();
+  el('action').replaceChildren(...choices(current,history.at(-1)).map(a=>new Option(a,a)));
+  el('reasonText').value='';
+  el('msg').textContent=dirty?'Changes in memory. Export to keep them.':'';
+  el('log').textContent=history.map(e=>[e.at,e.actor,'frame '+e.frame,e.action,e.note].join(' · ')).join('\n');
+}
+el('slide').oninput=showFrame;
+el('record').onclick=()=>{
+  const item=report.items[selected];
+  const e={id:item.id,frame:item.views[+el('slide').value].frame,at:new Date().toISOString(),
+    actor:el('actor').value.trim().toUpperCase(),action:el('action').value,note:el('reasonText').value.trim()};
+  try{validate(events,e);events.push(e);dirty=true;draw()}catch(error){el('msg').textContent=error.message}
+};
+el('save').onclick=()=>{
+  const data=JSON.stringify({version:1,source:report.source,events},null,2);
+  const a=document.createElement('a');
+  a.download='review-'+report.source.slice(0,10)+'.json';
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  dirty=false;el('msg').textContent='Check the downloaded file before closing.';
+};
+el('load').onclick=()=>el('file').click();
+el('file').onchange=async function(){
+  try{
+    if(dirty)throw Error('Export current decisions before replacing them.');
+    const data=JSON.parse(await this.files[0].text());
+    if(data.source!==report.source||data.version!==1||!Array.isArray(data.events))throw Error('This file belongs to different evidence or a different version.');
+    const checked=[];
+    for(const e of data.events){validate(checked,e);checked.push(e)}
+    events=checked;draw();el('msg').textContent='Restored '+events.length+' decisions.';
+  }catch(error){el('msg').textContent=error.message}
+  this.value='';
+};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+if(report)draw();
+</script></html>
