@@ -98,8 +98,12 @@ def main() -> int:
         "crs_original": "EPSG:32611",
         "notes": [
             "chm/dtm are OFO's point-cloud derived products (ptcloud); CHM is a real height model.",
-            "ortho-dsm-ptcloud.tif download is INCOMPLETE (.part only) — ortho layer unavailable "
-            "until resumed; backend hides it rather than substituting anything.",
+            ("ortho-dsm-ptcloud.tif download is INCOMPLETE (.part only) — ortho layer unavailable "
+             "until resumed; backend hides it rather than substituting anything."
+             if "ortho" not in present else
+             "ortho recovered from the completed download that had been left named *.part; "
+             "verified by full end-to-end GeoTIFF reads (10x10 grid incl. last pixel row/col, "
+             "no read errors, overviews intact), NOT by a fresh download or remote checksum."),
             "Field surveys (2007-2008) predate 2023 imagery; OFO provides per-plot registration "
             "shift CSVs with weak quality metrics — ground points shown as reference overlay only.",
         ],

@@ -114,11 +114,13 @@ class TileRenderer:
     def _open(self) -> WarpedVRT:
         if self._vrt is None:
             self._src = rasterio.open(self.path)
+            # Source nodata is honoured from the dataset itself; passing it
+            # again via warp_extras only produces GDAL "unsupported option"
+            # warnings on rasterio 1.5.
             self._vrt = WarpedVRT(
                 self._src,
                 crs="EPSG:3857",
                 resampling=Resampling.bilinear,
-                warp_extras={"src_nodata": self._src.nodata} if self._src.nodata is not None else None,
             )
         return self._vrt
 
@@ -192,11 +194,22 @@ class TileRenderer:
             data = self._read_window(z, x, y)
         if data is None:
             return None
+        if data.shape[0] >= 4:
+            # OFO orthomosaics ship RGBA: band 4 is a real alpha channel
+            # (0 = outside the flight polygon). Fold it into the nodata mask
+            # so those areas stay transparent instead of black.
+            a4 = np.ma.getdata(data)[3]
+            data.mask = np.logical_or(
+                np.ma.getmaskarray(data), np.broadcast_to(a4 <= 0, data.shape)
+            )
         mask = data.mask
         if mask.all():
             return None
         if mode == "rgb":
             rgb = np.transpose(data[:3].astype("float64"), (1, 2, 0))
+            # Masked/NaN pixels are transparent via alpha; sanitise first so the
+            # uint8 cast below cannot raise "invalid value encountered in cast".
+            rgb = np.nan_to_num(rgb, nan=0.0, posinf=255.0, neginf=0.0)
             # 8-bit data is used directly; 16-bit is stretched by its actual max.
             if rgb.max() > 255:
                 hi = np.nanpercentile(rgb[~mask[:3].any(axis=0)], 99.5) if (~mask[:3].any(axis=0)).any() else 65535.0
