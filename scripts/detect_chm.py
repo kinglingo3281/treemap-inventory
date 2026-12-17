@@ -47,7 +47,7 @@ def detect(chm_path: Path, *, min_height: float, smooth_m: float, max_crown_m: f
         crs = src.crs
 
     valid = np.isfinite(chm)
-    if nodata is not None:
+    if nodata is not None and math.isfinite(nodata):
         valid &= np.abs(chm - nodata) > 1e-3
     if (not crs or not crs.is_projected or
             not math.isclose(crs.linear_units_factor[1], 1.) or

@@ -70,3 +70,7 @@ v*-pts.csv
 *.parquet
 *.zip
 *.tar.gz
+*.npy
+*.npz
+*.sqlite3-*
+*.jsonl

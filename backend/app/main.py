@@ -120,7 +120,7 @@ def raster_meta(pid: str, role: str) -> dict:
     groups = _raster_roles()
     if pid not in groups or role not in groups[pid]:
         raise HTTPException(404, f"no {role} raster for {pid}")
-    return raster_mod.describe(groups[pid][role], role=role).model_dump()
+    return raster_mod.describe(groups[pid][role], role=role).model_dump(exclude={"path"})
 
 
 @app.get("/tiles/{pid}/{role}/{z}/{x}/{y}.png")

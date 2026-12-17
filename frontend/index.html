@@ -47,7 +47,11 @@
   <h2>Layers</h2>
   <div class="layer-row"><input type="checkbox" id="lyrOrtho" checked><label for="lyrOrtho">Orthomosaic (OFO product)</label></div>
   <div class="layer-row"><input type="checkbox" id="lyrChm"><label for="lyrChm">CHM height model (DSM−DTM)</label></div>
-  <div class="layer-row"><input type="checkbox" id="lyrDet" checked><label for="lyrDet">Our tree detections (bbox)</label></div>
+  <div class="layer-row"><input type="checkbox" id="lyrDet" checked><label for="lyrDet">Peak bounds · green</label></div>
+  <select aria-label="Box run" id="boxes"></select>
+  <div class="layer-row"><input type="checkbox" id="lyrCrown" checked><label for="lyrCrown">Estimated crowns · blue</label></div>
+  <select aria-label="Crown run" id="crowns"></select>
+  <div class="layer-row"><input type="checkbox" id="lyrDtm"><label for="lyrDtm">Terrain model</label></div>
   <div class="layer-row"><input type="checkbox" id="lyrGround"><label for="lyrGround">Ground survey stems (field reference)</label></div>
   <div class="layer-row"><input type="checkbox" id="lyrPlot" checked><label for="lyrPlot">Field plot outlines</label></div>
 
@@ -109,8 +113,29 @@ async function ensureRaster(id, pid, role) {
   return srcId;
 }
 
+const revisions = {det:0,crown:0};
+async function showRun(pid,layer,selector,check) {
+  const ticket=++revisions[layer];
+  const run=$(selector).value;
+  if(map.getLayer(layer)) map.removeLayer(layer);
+  if(map.getSource(layer)) map.removeSource(layer);
+  $('sel').textContent='';
+  if(!run) return;
+  try {
+    const data=await j('/api/projects/'+encodeURIComponent(pid)+'/detections/'+encodeURIComponent(run)+'.geojson');
+    if(ticket!==revisions[layer]) return;
+    const fill=layer==='crown';
+    map.addSource(layer,{type:'geojson',data});
+    map.addLayer({id:layer,source:layer,type:fill?'fill':'line',
+      layout:{visibility:$(check).checked?'visible':'none'},
+      paint:fill?{'fill-color':'#48beff','fill-opacity':.44,'fill-outline-color':'#d5f6ff'}:
+                 {'line-color':'#31d158','line-width':1.6}},map.getLayer('ground')?'ground':undefined);
+  } catch(error) { if(ticket===revisions[layer]) say(error.message); }
+}
 async function loadProject(pid) {
-  for (const layer of ['det_c','det','ground','plot','chm','ortho']) {
+  revisions.det++; revisions.crown++;
+  $('boxes').replaceChildren(); $('crowns').replaceChildren();
+  for (const layer of ['crown','det','ground','plot','chm','dtm','ortho']) {
     if (map.getLayer(layer)) map.removeLayer(layer);
     if (map.getSource(layer)) map.removeSource(layer);
   }
@@ -131,11 +156,19 @@ async function loadProject(pid) {
   $('attr').innerHTML = `Imagery &amp; field data: Open Forest Observatory contributors (see mission metadata). Detections labelled “ours” were produced by the model/geometric run named in Runs; OFO precomputed products are never shown as ours. Ground points are surveyed stems, not canopy crowns.`;
 
   const ortho = roles.includes('ortho') ? await ensureRaster('ortho', pid, 'ortho') : null;
+  const terrain = roles.includes('dtm') ? await ensureRaster('dtm',pid,'dtm') : null;
+  $('lyrDtm').disabled=!terrain;
+  $('lyrDtm').checked=!!terrain&&!ortho&&!roles.includes('chm');
+  if(terrain&&!$('lyrDtm').checked) map.setLayoutProperty('dtm','visibility','none');
   const chm = roles.includes('chm') ? await ensureRaster('chm', pid, 'chm') : null;
   if (ortho) map.setLayoutProperty(ortho, 'visibility', $('lyrOrtho').checked ? 'visible' : 'none');
   if (chm && !ortho) $('lyrChm').checked = true;
   if (chm) map.setLayoutProperty(chm, 'visibility', $('lyrChm').checked ? 'visible' : 'none');
 
+  $('lyrOrtho').checked=!!ortho;
+  $('lyrChm').checked=!!chm&&!ortho;
+  $('lyrOrtho').disabled=!ortho;
+  $('lyrChm').disabled=!chm;
   // fit to ortho bounds
   const om = p.rasters.find(r => r.role === 'ortho' && r.bounds_wgs84)
           || p.rasters.find(r => r.bounds_wgs84);
@@ -147,17 +180,17 @@ async function loadProject(pid) {
   $('runs').innerHTML = runs.length
     ? runs.map(r => `<div class="badge">${esc(r.run_id)}</div> <span class="muted">${esc(r.model_id||r.method||'')} · ${esc(r.n_features??'?')} features${esc(r.status&&r.status!=='succeeded'?' · '+r.status:'')}</span>`).join('<br>')
     : '<span class="muted">no detection runs on disk yet</span>';
-  if (runs.length) {
-    try {
-      const gj = await j(`/api/projects/${pid}/detections/${runs[0].run_id}.geojson`);
-      if (map.getSource('det')) map.getSource('det').setData(gj); else {
-        map.addSource('det', { type: 'geojson', data: gj });
-        map.addLayer({ id: 'det', type: 'line', source: 'det',
-          paint: { 'line-color': '#31d158', 'line-width': 1.6 } });
-        map.addLayer({ id: 'det_c', type: 'circle', source: 'det',
-          paint: { 'circle-radius': 2.6, 'circle-color': '#31d158', 'circle-opacity': .85 } });
-      }
-    } catch (e) { say('detections: ' + e.message); }
+  runs.sort((a,b)=>String(b.created_utc).localeCompare(String(a.created_utc)));
+  for(const [layer,id,check] of [['det','boxes','lyrDet'],['crown','crowns','lyrCrown']]){
+    const options=runs.filter(r=>r.status==='succeeded'&&
+      (layer==='crown'?r.method==='chm_marker_flood_v1':r.run_id.startsWith(pid+'_chm-localmax_')));
+    const selector=$(id);
+    selector.disabled=$(check).disabled=!options.length;
+    $(check).checked=!!options.length;
+    if(!options.length) selector.add(new Option('No matching run',''));
+    for(const row of options) selector.add(new Option((row.created_utc||row.run_id)+' · '+row.n_features,row.run_id));
+    selector.onchange=()=>showRun(pid,layer,id,check);
+    await showRun(pid,layer,id,check);
   }
 
   // plots
@@ -198,17 +231,14 @@ const toggle = (id, layer) => $(id).addEventListener('change', (e) => {
 });
 toggle('lyrOrtho', 'ortho'); toggle('lyrChm', 'chm');
 toggle('lyrGround', 'ground'); toggle('lyrPlot', 'plot');
-$('lyrDet').addEventListener('change', (e) => {
-  const vis = e.target.checked ? 'visible' : 'none';
-  for (const l of ['det', 'det_c']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', vis);
-});
+toggle('lyrDet','det'); toggle('lyrCrown','crown'); toggle('lyrDtm','dtm');
 
 map.on('click', (ev) => {
-  const hits = map.queryRenderedFeatures(ev.point, { layers: ['det'].filter(l => map.getLayer(l)) });
+  const hits = map.queryRenderedFeatures(ev.point, { layers: ['crown','det'].filter(l => map.getLayer(l)) });
   const ghits = map.queryRenderedFeatures(ev.point, { layers: ['ground'].filter(l => map.getLayer(l) && map.getLayoutProperty('ground','visibility')!=='none') });
-  const f = hits[0] || ghits[0];
+  const f = ghits[0] || hits[0];
   if (!f) { $('sel').innerHTML = '<span class="muted">Nothing here.</span>'; return; }
-  const p = f.properties || {};
+  const p = {layer:f.layer.id, ...f.properties};
   const rows = Object.entries(p).filter(([,v]) => v !== null && v !== '' && v !== undefined)
     .map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v).slice(0,90))}</td></tr>`).join('');
   $('sel').innerHTML = `<table>${rows}</table>`;
