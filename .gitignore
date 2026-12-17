@@ -19,3 +19,21 @@ data/derived/
 *.tmp
 
 agent-session.log
+.arc/
+.env.*
+!.env.example
+data/
+provenance/
+captures/
+exports/
+*.gpkg
+*.geojson
+*.tif
+*.tiff
+*.las
+*.laz
+*.mp4
+*.mov
+*.jpg
+*.jpeg
+*.heic

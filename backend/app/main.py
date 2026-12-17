@@ -155,6 +155,8 @@ def ground_geojson(pid: str, plot_id: Optional[str] = None) -> JSONResponse:
 
     prov_p = RASTER_DIR / f"{pid}.provenance.json"
     prov = json.loads(prov_p.read_text()) if prov_p.exists() else {}
+    if plot_id and plot_id not in prov.get("plot_ids", []):
+        raise HTTPException(404, "plot outside project")
     plot_ids = [plot_id] if plot_id else prov.get("plot_ids", [])
     if not plot_ids:
         raise HTTPException(404, f"no plot ids known for {pid}")
@@ -228,3 +230,8 @@ def index() -> FileResponse:
     if not idx.exists():
         return JSONResponse({"app": "TreeMap AI backend", "ui": "frontend/index.html missing"}, status_code=200)
     return FileResponse(idx)
+
+
+@app.get("/walk")
+def walk_sheet() -> FileResponse:
+    return FileResponse(FRONTEND / "walk.html")

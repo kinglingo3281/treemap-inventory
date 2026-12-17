@@ -2,7 +2,7 @@
 # Read-only endpoint smoke check, not a claim of completed geospatial analysis.
 set -u
 BACKEND="${TREEMAP_BACKEND:-http://localhost:8001}"
-FRONTEND="${TREEMAP_FRONTEND:-http://localhost:5173}"
+FRONTEND="${TREEMAP_FRONTEND:-http://127.0.0.1:8001}"
 failed=0
 printf '\nTreeMap AI endpoint smoke checks\n'
 for url in "$BACKEND/api/health" "$FRONTEND/"; do

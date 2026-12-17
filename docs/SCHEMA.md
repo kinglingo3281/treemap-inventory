@@ -1,3 +1,5 @@
+> Historical design notes from October 2026. For current capabilities and data restrictions see [README](../README.md) and [data handling](DATA.md).
+
 # Data interfaces and provenance contract
 
 Use Pydantic/TypeScript-generated types where possible, and GeoJSON FeatureCollections for map geometry.

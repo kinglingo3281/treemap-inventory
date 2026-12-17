@@ -1,3 +1,5 @@
+> Historical design notes from October 2026. For current capabilities and data restrictions see [README](../README.md) and [data handling](DATA.md).
+
 # Real datasets and documented model sources — checked 2026-10-01
 
 ## Verified OFO catalog v2 (2026-09-13)

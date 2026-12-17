@@ -91,26 +91,26 @@ async function boot() {
     o.value = p.id; o.textContent = `${p.id} — ${p.label || p.mission_id || ''}`;
     sel.appendChild(o);
   }
-  if (projects.length) { sel.value = projects[0].id; loadProject(projects[0].id); }
-  else say('Gate 1 PASS (UI+API). Awaiting real OFO raster download.');
-}
-
-function setRasterSource(id, pid, role) {
-  const url = `${API}/tiles/${pid}/${role}/{z}/{x}/{y}.png`;
-  if (map.getSource(id)) map.moveLayer && null; // sources reload below
-  map.removeSource(id); // safe if absent? guarded by caller
+  if (projects.length) { sel.value = projects[0].id; await switchProject(); }
+  else say('No local raster projects yet. See the README to stage approved imagery.');
 }
 
 async function ensureRaster(id, pid, role) {
-  const srcId = `${role}_${pid}`;
+  const srcId = role;
   if (map.getSource(srcId)) return srcId;
   map.addSource(srcId, { type: 'raster', tileSize: 256, maxzoom: 22, tiles: [`${API}/tiles/${pid}/${role}/{z}/{x}/{y}.png`] });
   map.addLayer({ id: srcId, type: 'raster', source: srcId, paint: { 'raster-opacity': role==='chm' ? 0.75 : 1 } });
-  if (role === 'chm') map.moveLayer(srcId, map.getStyle().layers.length ? 'lyr_det' : undefined);
+
   return srcId;
 }
 
 async function loadProject(pid) {
+  for (const layer of ['det_c','det','ground','plot','chm','ortho']) {
+    if (map.getLayer(layer)) map.removeLayer(layer);
+    if (map.getSource(layer)) map.removeSource(layer);
+  }
+  $('sel').textContent = '';
+  $('lyrDet').checked = $('lyrPlot').checked = true;
   say('loading project ' + pid);
   const p = await j('/api/projects/' + pid);
   const roles = (p.rasters || []).map(r => r.role);
@@ -128,10 +128,12 @@ async function loadProject(pid) {
   const ortho = roles.includes('ortho') ? await ensureRaster('ortho', pid, 'ortho') : null;
   const chm = roles.includes('chm') ? await ensureRaster('chm', pid, 'chm') : null;
   if (ortho) map.setLayoutProperty(ortho, 'visibility', $('lyrOrtho').checked ? 'visible' : 'none');
+  if (chm && !ortho) $('lyrChm').checked = true;
   if (chm) map.setLayoutProperty(chm, 'visibility', $('lyrChm').checked ? 'visible' : 'none');
 
   // fit to ortho bounds
-  const om = roles.includes('ortho') ? await j(`/api/projects/${pid}/raster/ortho/meta`) : null;
+  const om = p.rasters.find(r => r.role === 'ortho' && r.bounds_wgs84)
+          || p.rasters.find(r => r.bounds_wgs84);
   if (om && om.bounds_wgs84) { const [w,s,e,n] = om.bounds_wgs84; map.fitBounds([[w,s],[e,n]], { padding: 30 }); }
 
   // detections
@@ -143,7 +145,7 @@ async function loadProject(pid) {
   if (runs.length) {
     try {
       const gj = await j(`/api/projects/${pid}/detections/${runs[0].run_id}.geojson`);
-      if (map.getSource('det')) map.removeLayer('det').setSource('det', gj); else {
+      if (map.getSource('det')) map.getSource('det').setData(gj); else {
         map.addSource('det', { type: 'geojson', data: gj });
         map.addLayer({ id: 'det', type: 'line', source: 'det',
           paint: { 'line-color': '#31d158', 'line-width': 1.6 } });
@@ -178,7 +180,14 @@ async function loadProject(pid) {
   say(`project ${pid}: rasters=[${roles}] runs=${runs.length}`);
 }
 
-$('projectSel').addEventListener('change', () => loadProject($('projectSel').value));
+async function switchProject() {
+  const select = $('projectSel');
+  select.disabled = true;
+  try { await loadProject(select.value); }
+  catch (e) { say(e.message); }
+  finally { select.disabled = false; }
+}
+$('projectSel').addEventListener('change', switchProject);
 const toggle = (id, layer) => $(id).addEventListener('change', (e) => {
   if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', e.target.checked ? 'visible' : 'none');
 });
@@ -200,7 +209,7 @@ map.on('click', (ev) => {
   $('sel').innerHTML = `<table>${rows}</table>`;
 });
 
-boot();
+map.once('load', boot);
 </script>
 </body>
 </html>

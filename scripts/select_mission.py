@@ -27,7 +27,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CAT = ROOT / "data" / "raw" / "ofo" / "catalog"
 OUT = ROOT / "data" / "derived"
 
-PERMISSIVE = ("CC-BY", "Public domain", "CC0")
+if __package__:
+    from .rights import eligible
+else:
+    from rights import eligible
 EQUAL_AREA = (
     "+proj=sinu +lon_0=0 +x_0=0 +y_0=0 +a=6378137 +b=6352802.0 "
     "+units=m +no_defs"
@@ -39,6 +42,8 @@ def to_num(s):
 
 
 def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "mission_candidates.json").write_text("[]")
     miss = gpd.read_file(CAT / "ofo_drone-missions_metadata.gpkg")
     plots = gpd.read_file(CAT / "ofo_ground-reference_plots.gpkg")
     trees = gpd.read_file(CAT / "ofo_ground-reference_trees.gpkg")
@@ -49,9 +54,10 @@ def main() -> int:
     miss["pitch"] = to_num(miss["camera_pitch_derived"]).abs()
     miss["area_ha"] = to_num(miss["area_derived"])
     miss["n_img"] = to_num(miss["image_count_derived"])
-    miss["withheld"] = miss["withhold_from_training"].astype(str).str.upper().isin(["TRUE", "T", "1"])
-    plots["withheld"] = plots["withhold_from_training"].astype(str).str.upper().isin(["TRUE", "T", "1"])
-    plots["is_permissive"] = plots["license_short"].fillna("").str.contains("|".join(PERMISSIVE), case=False)
+    for frame, key in ((miss, "license"), (plots, "license_short")):
+        flags = frame["withhold_from_training"]
+        frame["is_permissive"] = [eligible(label, flag) for label, flag in zip(frame[key], flags)]
+        frame["withheld"] = ~flags.astype(str).str.lower().isin(["false", "f", "0"])
 
     stem_counts = (
         trees.groupby("plot_id")
@@ -75,12 +81,12 @@ def main() -> int:
         & (miss["area_ha"] <= 40.0)
         & (miss["area_ha"] >= 2.0)
         & (miss["n_img"] <= 1200)
-        & (miss["license"].fillna("").str.startswith(("CC-BY", "CC0")))
+        & (miss["is_permissive"])
     ].copy()
     print(f"nadir/small/licensed mission candidates: {len(cand)}")
     if cand.empty:
-        print("no candidates under strict filter; relaxing area limit")
-        cand = miss[(miss["modality"] == "rgb") & (miss["pitch"] <= 12.0) & (~miss["withheld"])].copy()
+        print("No eligible pairs. Review source permissions before proceeding.")
+        return 2
 
     inter = gpd.overlay(cand[["mission_id", "license", "area_ha", "pitch", "geometry"]].to_crs(4326),
                         plots[["plot_id", "project_name", "license_short", "survey_date", "min_dbh",
@@ -93,7 +99,7 @@ def main() -> int:
     inter["overlap_ha"] = inter.to_crs(EQUAL_AREA).geometry.area / 1e4
     print(f"mission x plot intersections: {len(inter)}")
 
-    good = inter[(inter["overlap_ha"] > 0.05) & (~inter["withheld"]) & (inter["n_trees"] > 20)]
+    good = inter[(inter["overlap_ha"] > 0.05) & (~inter["withheld"]) & inter["is_permissive"] & (inter["n_trees"] > 20)]
     print(f"usable (overlap>0.05ha, plot not withheld, >20 stems): {len(good)}")
 
     good = good.merge(
@@ -108,6 +114,7 @@ def main() -> int:
                 "mission_id": r["mission_id"],
                 "plot_id": r["plot_id"],
                 "mission_license": r["license"],
+                "catalog_screen": "explicit-not-withheld-v1",
                 "plot_license_short": r["license_short"],
                 "mission_area_ha": None if pd.isna(r["area_ha"]) else float(r["area_ha"]),
                 "overlap_ha": round(float(r["overlap_ha"]), 4),

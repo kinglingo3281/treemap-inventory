@@ -34,6 +34,8 @@ def sha256(p: Path, limit: int | None = None) -> str:
 
 def stage(src: Path, dst: Path) -> None:
     if dst.exists():
+        if not src.samefile(dst) and sha256(src) != sha256(dst):
+            raise ValueError("Different staged raster already exists")
         return
     try:
         dst.hardlink_to(src)
@@ -43,10 +45,18 @@ def stage(src: Path, dst: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mission", default="000234")
+    ap.add_argument("--mission", required=True)
     args = ap.parse_args()
     mid = args.mission
 
+    if len(mid) != 6 or not mid.isdigit():
+        raise ValueError("Use a six-digit mission ID")
+    cand = ROOT / "data" / "derived" / "mission_candidates.json"
+    matches = [c for c in json.loads(cand.read_text()) if c.get("mission_id") == mid
+               and c.get("catalog_screen") == "explicit-not-withheld-v1"] if cand.exists() else []
+    if not matches:
+        raise SystemExit("Run select_mission.py and choose a screened catalog pair first")
+    meta = matches[0]
     raw = ROOT / "data" / "raw" / "ofo" / "missions" / mid
     out = ROOT / "data" / "derived" / "rasters"
     out.mkdir(parents=True, exist_ok=True)
@@ -57,6 +67,8 @@ def main() -> int:
         "ortho": raw / f"{mid}_ortho-dsm-ptcloud.tif",
     }
     present: dict[str, Path] = {}
+    if not any(p.exists() for p in candidates.values()):
+        raise SystemExit("No matching source rasters")
     for role, p in candidates.items():
         if p.exists():
             dst = out / f"{mid}_{role}.tif"
@@ -68,57 +80,17 @@ def main() -> int:
         else:
             print(f"{role}: NOT on disk ({p.name})")
 
-    # Honest provenance from the files we actually have.
-    cand = ROOT / "data" / "derived" / "mission_candidates.json"
-    meta = {}
-    if cand.exists():
-        for c in json.loads(cand.read_text()):
-            if c.get("mission_id") == mid:
-                meta = c
-                break
-
     prov = {
-        "project_id": mid,
-        "mission_id": mid,
-        "label": f"OFO drone mission {mid} (STEF2007)",
-        "plot_ids": ["0071", "0072"],
-        "license": meta.get("mission_license", "CC-BY 4.0"),
-        "attribution": (
-            f"{meta.get('mission_contributors', 'UC Davis Forest Change Analysis Lab')} — "
-            "Open Forest Observatory drone mission "
-            f"{mid}, acquired {meta.get('mission_date', '2023-07-24')}; catalog: OFO Data Catalog "
-            "(Zenodo record 22731179). Ground plots 0071/0072: Public domain."
-        ),
-        "source_urls": [
-            "https://zenodo.org/records/22731179 (OFO Data Catalog metadata)",
-            "OFO drone-mission product bundle (asset URL not recorded in earlier download logs; "
-            "files verified as valid OFO GeoTIFF products on disk)",
-        ],
-        "capture_date": meta.get("mission_date", "2023-07-24"),
-        "crs_original": "EPSG:32611",
-        "notes": [
-            "chm/dtm are OFO's point-cloud derived products (ptcloud); CHM is a real height model.",
-            ("ortho-dsm-ptcloud.tif download is INCOMPLETE (.part only) — ortho layer unavailable "
-             "until resumed; backend hides it rather than substituting anything."
-             if "ortho" not in present else
-             "ortho recovered from the completed download that had been left named *.part; "
-             "verified by full end-to-end GeoTIFF reads (10x10 grid incl. last pixel row/col, "
-             "no read errors, overviews intact), NOT by a fresh download or remote checksum."),
-            "Field surveys (2007-2008) predate 2023 imagery; OFO provides per-plot registration "
-            "shift CSVs with weak quality metrics — ground points shown as reference overlay only.",
-        ],
-        "files": {
-            role: {
-                "path": str(p.relative_to(ROOT)),
-                "bytes": p.stat().st_size,
-                "sha256_full": sha256(p) if p.stat().st_size < 200_000_000 else None,
-            }
-            for role, p in present.items()
-        },
-        "ground_shift_csv": {
-            "0071": str((raw / f"{mid}_0071_ground-reference-shift.csv").relative_to(ROOT)),
-            "0072": str((raw / f"{mid}_0072_ground-reference-shift.csv").relative_to(ROOT)),
-        },
+        "project_id": mid, "mission_id": mid, "label": f"OFO drone mission {mid}",
+        "plot_ids": sorted({c["plot_id"] for c in matches}),
+        "plot_licenses": {c["plot_id"]: c["plot_license_short"] for c in matches},
+        "license": meta["mission_license"], "attribution": meta.get("mission_contributors"),
+        "source_urls": [f"https://openforestobservatory.org/data/drone/single-mission/mission-details/{mid}/"],
+        "capture_date": meta.get("mission_date"), "crs_original": str(s.crs),
+        "notes": ["Review original mission and plot terms separately before reuse.",
+                  "Ground observations may differ in date and registration."],
+        "files": {role: {"path": str(path.relative_to(ROOT)), "bytes": path.stat().st_size,
+                         "sha256_full": sha256(path)} for role, path in present.items()},
     }
     prov_p = out / f"{mid}.provenance.json"
     prov_p.write_text(json.dumps(prov, indent=2))

@@ -1,3 +1,5 @@
+> Historical design notes from October 2026. For current capabilities and data restrictions see [README](../README.md) and [data handling](DATA.md).
+
 # Proposed pipeline and interfaces
 
 ## Modes
