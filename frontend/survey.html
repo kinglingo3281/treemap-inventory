@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>TreeMap · Survey explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a19;color:#edf3eb;font:15px/1.5 system-ui,sans-serif}
+header,main,footer{max-width:1350px;margin:auto;padding:20px 4%}header,.line,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #34413e}b{letter-spacing:-.04em;font-size:22px}b span{color:#bfe777}
+small,h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a1b9b2;font-weight:650}
+header small{margin-left:auto;border:1px solid #916e39;color:#f7c470;padding:4px 10px;border-radius:40px}
+h1,h2,h3,p{margin:.3em 0 .55em}h1,h2{font-weight:550;letter-spacing:-.04em}h1{font-size:clamp(24px,3vw,38px)}
+h3{margin-top:20px}p,footer{color:#afc4ba}button,select{border-radius:6px;padding:9px 14px;background:#21332f;color:#d7e5df;border:1px solid #3c514c;cursor:pointer;font:inherit}
+button[aria-pressed=true],button:hover{background:#c5ec8f;color:#152619}button:focus-visible,select:focus-visible{outline:3px solid orange}
+.layout{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(260px,1fr);gap:20px;align-items:start;margin-top:20px}
+article,aside{background:#172623;border:1px solid #30423d;border-radius:14px;padding:18px;min-width:0}
+canvas{display:block;width:100%;background:#0d1615;border-radius:9px;margin:16px 0;cursor:crosshair}
+#photo{width:100%;border-radius:8px;margin:12px 0}#photo[hidden]{display:none}
+dt{color:#abc2b9}dd{margin:0;font-variant-numeric:tabular-nums}dl{display:grid;grid-template-columns:1fr auto;gap:8px}
+#options{margin-left:auto}#caption{font-size:13px}#notes{color:#f3c57e}footer{font-size:13px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}header small{margin:0}main{padding-top:5px}article,aside{padding:12px}button,select{padding:8px;font-size:14px}}
+</style>
+<header><b>Tree<span>Map</span></b><span> / Survey explorer</span><small>Synthetic study · offline</small></header>
+<main>
+<h1>From canopy to field evidence</h1>
+<nav><button id="air">Aerial survey</button><button id="walk">Street review</button><button id="coverage">Return plan</button><button id="path">Camera motion</button></nav>
+<div class="layout"><article>
+<div class="line"><h2 id="scene">Run python -m inventory.demo</h2><div id="options"><button id="flat">2D</button> <button id="relief">Height surface</button></div></div>
+<canvas id="map" width="960" height="540" aria-label="Synthetic survey visualization. Use the selector to inspect each record."></canvas>
+<div id="caption"></div></article>
+<aside><small id="context"></small><h2 id="name"></h2>
+<div class="line"><select id="choose" aria-label="Select record"></select><button id="next">Next →</button></div>
+<dl id="facts"></dl><div id="notes"></div>
+<img id="photo" alt="Source view for selected record" hidden>
+<div id="sources" class="line"></div><p id="explain"></p></aside></div>
+</main>
+<footer>Four separate experiments. The street scene and camera path are independent of the aerial grid. No geographic location or real field measurement is claimed.</footer>
+<script>
+const d=/*SURVEY*/null;
+const $=id=>document.getElementById(id), canvas=$('map'), ctx=canvas.getContext('2d');
+let mode='air',selected=0,relief=false,targets=[];
+const overview=new Image();
+function text(id,value){$(id).textContent=value}
+function facts(rows){
+  $('facts').replaceChildren();
+  for(const [label,value] of rows){
+    const a=document.createElement('dt'),b=document.createElement('dd');
+    a.textContent=label;b.textContent=value;$('facts').append(a,b);
+  }
+}
+function mark(x,y,i){
+  targets.push({x,y,i});
+  ctx.fillStyle=i===selected?'#fee08e':'#152f29';ctx.strokeStyle='#f1f9ea';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x,y,16,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.textAlign='center';ctx.fillStyle=i===selected?'#11211b':'white';ctx.font='bold 16px system-ui';ctx.fillText(i+1,x,y+6);
+}
+function xy(x,y,h){return relief?[480+(x-384)*.91-(y-192)*.55,326+(x-384)*.18+(y-192)*.61-h*9]:[x*1.25,30+y*1.25]}
+function air(){
+  const p=d.peaks[selected];
+  text('scene',relief?'Oblique height surface':'Two flight lines');
+  if(!relief)ctx.drawImage(overview,0,30,960,480);
+  for(let j=0;j<d.heights.length;j++)for(let i=0;i<d.heights[j].length;i++){
+    const z=d.heights[j][i],matched=d.labels[j][i]===p.id;
+    if(!relief&&!matched)continue;
+    const [x,y]=xy(3*i,3*j,z);
+    ctx.fillStyle=matched?'#fac15ca8':'hsl('+(156-z*2)+' 36% '+(19+z*1.8)+'%)';
+    ctx.fillRect(x,y,4,relief?6:4);
+  }
+  d.peaks.forEach((a,i)=>mark(...xy(...a.peak_px,a.max_chm_height_m),i));
+  text('caption','Amber · selected flood region     /     '+d.photos.length+' frames     /     '+d.peaks.length+' simulated canopy peaks. Select a numbered peak or use the menu.');
+  text('context','Image-space candidate');text('name','Crown '+(selected+1));
+  facts([['Peak height',p.max_chm_height_m.toFixed(1)+' m'],['Estimated area',p.crown_area_m2.toFixed(1)+' m²'],['Equivalent diameter',p.equiv_crown_diameter_m.toFixed(1)+' m'],['Source views',p.frames.length]]);
+  text('notes',p.qa.length?'Review · '+p.qa.join(', '):'No boundary flags');
+  text('explain','The grid supplies height separately. The diameter describes the canopy footprint, not the trunk.');
+  function image(n){
+    $('photo').src=d.photos[n];$('photo').hidden=false;
+    [...$('sources').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.textContent===n)));
+  }
+  for(const n of p.frames){const b=document.createElement('button');b.textContent=n;b.onclick=()=>image(n);$('sources').append(b)}
+  image(p.frames[0]);
+}
+function street(){
+  const f=d.street[selected], task=d.tasks.W001;
+  text('scene','Visibility review');
+  const img=new Image();img.onload=()=>{if(mode==='walk'&&d.street[selected]===f)ctx.drawImage(img,0,10,960,480)};img.src=f.image;
+  d.street.forEach((v,i)=>mark(50+v.frame*14,515,i));
+  text('caption','Numbered preview samples · low contrast at frames '+d.flags.join(', ')+'. The fully hidden target produces no visible sighting.');
+  text('context','Example work order W001');text('name','Frame '+f.frame);
+  facts([['Visible matches',d.score.matched_visible+' / '+d.score.visible],['Hidden targets',d.score.hidden],['Assigned crew',task.crew],['Work status',task.status],['Journal revision',d.revision],['Linked assets',Object.keys(d.assets).length]]);
+  text('notes',d.flags.includes(f.frame)?'Flagged interval · '+task.instructions:'Selected sample outside flagged interval');
+  text('explain','A scripted review links one sighting to T001 and creates a separate return assignment. Open the evidence desk to record your own decisions.');
+}
+function coverage(){
+  const g=d.geometry,c=d.coverage,active=c.intervals[selected],rec=c.suggested[0];
+  const x=v=>60+v*28,y=v=>270-v*36;
+  const colors={clear:'#79b895',uncertain:'#edbb67',blocked:'#e57967',unknown:'#888'};
+  ctx.font='18px system-ui';ctx.textAlign='left';
+  for(const [a,b,u,v] of g.obstacles){
+    ctx.fillStyle='#475954';ctx.fillRect(x(a),y(v),x(u)-x(a),y(b)-y(v));
+    ctx.fillStyle='white';ctx.fillText('Parked van',x(a)+25,y(b)-29);
+  }
+  for(const [route,color,label] of [[g.walk,'#aae2ff','First pass'],[g.returns[rec.route],'#fee08e','Proposed return']]){
+    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=5;
+    for(const [a,b] of route)ctx.lineTo(x(a),y(b));
+    ctx.stroke();ctx.fillStyle=color;ctx.fillText(label,x(route[0][0]),y(route[0][1])+25);
+  }
+  c.intervals.forEach((v,i)=>{
+    const h=y(v.side==='left'?g.margin_m:-g.margin_m);
+    ctx.fillStyle=colors[v.status];ctx.fillRect(x(v.from_m),h-8,x(v.to_m)-x(v.from_m),16);
+    mark(x((v.from_m+v.to_m)/2),h+(v.side==='left'?-36:36),i);
+  });
+  text('scene','Where would another view help?');
+  text('caption','Green · clear     /     Amber · uncertain     /     Coral · blocked. The first walk runs left to right along a 30 m street.');
+  text('context','Simulated sightlines');text('name',active.side+' · '+active.from_m+'–'+active.to_m+' m');
+  facts([['Visibility',active.status],['Return option',active.options.join(', ')||'None needed'],['Proposed walk',rec.walk_m+' m'],['Potential gain',rec.potential_margin_m+' m']]);
+  text('notes','The same path still looks into the van.');
+  text('explain','The planner uses known geometry. A 6 m offset pass could expose 4 m of street margin. That is an opportunity to inspect, not a tree count. Access travel is excluded.');
+}
+function path(){
+  const rows=d.motion.frames, row=rows[selected];
+  text('scene','Relative camera path');
+  const pts=rows.map(r=>[70+r.center[0]*260,320-r.center[2]*600]);
+  ctx.strokeStyle='#acd878';ctx.lineWidth=3;ctx.beginPath();pts.forEach(([x,y])=>ctx.lineTo(x,y));ctx.stroke();
+  pts.forEach(([x,y],i)=>mark(x,y,i));
+  text('caption','Camera centres in the first view’s X–Z plane. Depth is exaggerated for readability. One unit is the first translation length.');
+  text('context','Image-only solver');text('name','View '+(selected+1));
+  facts([['Pair inliers',row.inliers],['Three-view tracks',row.shared],['Position error',d.errors.error_in_first_baselines[selected].toFixed(3)+' units']]);
+  text('notes','No metric scale');text('explain','Harris corner patches establish matches. The solver receives calibrated images. Ground truth enters scoring only.');
+}
+function draw(){
+  targets=[];ctx.clearRect(0,0,960,540);$('sources').replaceChildren();$('photo').hidden=true;
+  $('options').hidden=mode!=='air';$('choose').value=String(selected);
+  for(const i of ['air','walk','coverage','path'])$(i).setAttribute('aria-pressed',String(i===mode));
+  $('flat').setAttribute('aria-pressed',String(!relief));$('relief').setAttribute('aria-pressed',String(relief));
+  ({air,walk:street,coverage,path})[mode]();
+}
+function switchTo(m){
+  mode=m;selected=0;
+  const labels=m==='coverage'?d.coverage.intervals.map(v=>v.side+' · '+v.from_m+'–'+v.to_m+' m'):m==='air'?d.peaks.map((_,i)=>'Crown '+(i+1)):m==='walk'?d.street.map(f=>'Frame '+f.frame):d.motion.frames.map((_,i)=>'View '+(i+1));
+  $('choose').replaceChildren(...labels.map((name,i)=>new Option(name,i)));draw();
+}
+for(const m of ['air','walk','coverage','path'])$(m).onclick=()=>switchTo(m);
+$('flat').onclick=()=>{relief=false;draw()};$('relief').onclick=()=>{relief=true;draw()};
+$('choose').onchange=e=>{selected=+e.target.value;draw()};
+$('next').onclick=()=>{selected=(selected+1)%$('choose').length;draw()};
+canvas.onclick=e=>{
+  const r=canvas.getBoundingClientRect();
+  const t=targets.find(p=>Math.hypot(p.x-(e.clientX-r.left)*960/r.width,p.y-(e.clientY-r.top)*540/r.height)<23);
+  if(t){selected=t.i;draw()}
+};
+if(d){overview.onload=()=>switchTo('air');overview.src=d.overview}
+</script></html>
