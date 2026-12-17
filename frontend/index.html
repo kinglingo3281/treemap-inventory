@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TreeMap AI — OFO tree map</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 system-ui, sans-serif; background: #0e1512; color: #e8efe9; }
+  #map { position: absolute; inset: 0 360px 0 0; }
+  #panel { position: absolute; inset: 0 0 0 auto; width: 360px; overflow-y: auto;
+           background: #131c17; border-left: 1px solid #2a3b30; padding: 14px 16px; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8fb79e; margin: 16px 0 6px; }
+  .muted { color: #90a498; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px;
+           background: #20452f; color: #b7e3c6; margin: 1px 2px 1px 0; }
+  .warn { background: #4d3a12; color: #f0d491; }
+  select, button { width: 100%; margin: 4px 0; padding: 6px 8px; background: #1c2a22;
+                   color: #e8efe9; border: 1px solid #33503f; border-radius: 6px; }
+  #status { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11px;
+            background: #0b120e; border: 1px solid #263a2d; border-radius: 6px; padding: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  td { padding: 2px 4px; vertical-align: top; border-bottom: 1px solid #1e2c24; }
+  td:first-child { color: #8fb79e; width: 40%; }
+  a { color: #8ecbff; }
+  .layer-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .layer-row label { flex: 1; }
+  .popup .maplibregl-popup-content { background:#131c17; color:#e8efe9; border-radius:8px; border:1px solid #33503f; }
+  .popup .maplibregl-popup-close-button { color:#90a498; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <h1>TreeMap AI</h1>
+  <div class="muted">Open Forest Observatory orthomosaics + real detections</div>
+  <div id="health" class="muted">checking API…</div>
+
+  <h2>Project</h2>
+  <select id="projectSel"><option value="">loading…</option></select>
+  <div id="prov"></div>
+
+  <h2>Layers</h2>
+  <div class="layer-row"><input type="checkbox" id="lyrOrtho" checked><label for="lyrOrtho">Orthomosaic (OFO product)</label></div>
+  <div class="layer-row"><input type="checkbox" id="lyrChm"><label for="lyrChm">CHM height model (DSM−DTM)</label></div>
+  <div class="layer-row"><input type="checkbox" id="lyrDet" checked><label for="lyrDet">Our tree detections (bbox)</label></div>
+  <div class="layer-row"><input type="checkbox" id="lyrGround"><label for="lyrGround">Ground survey stems (field reference)</label></div>
+  <div class="layer-row"><input type="checkbox" id="lyrPlot" checked><label for="lyrPlot">Field plot outlines</label></div>
+
+  <h2>Selection</h2>
+  <div id="sel" class="muted">Click a detection or stem.</div>
+
+  <h2>Runs</h2>
+  <div id="runs" class="muted">—</div>
+
+  <h2>Status</h2>
+  <div id="status">boot</div>
+
+  <h2>Attribution &amp; honesty</h2>
+  <div id="attr" class="muted">—</div>
+</aside>
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (m) => { $('status').textContent = m; };
+const API = '';  // same origin
+
+const map = new maplibregl.Map({
+  container: 'map',
+  style: { version: 8, sources: {}, layers: [{ id:'bg', type:'background', paint:{'background-color':'#0e1512'} }] },
+  center: [-119.998, 38.179], zoom: 15, attributionControl: true
+});
+map.addControl(new maplibregl.NavigationControl(), 'top-left');
+map.addControl(new maplibregl.ScaleControl({ maxWidth: 140 }), 'bottom-left');
+
+async function j(url) { const r = await fetch(API + url); if (!r.ok) throw new Error(url + ' → HTTP ' + r.status); return r.json(); }
+
+async function boot() {
+  try {
+    const h = await j('/api/health');
+    $('health').innerHTML = `API <span class="badge">ok ${h.version}</span> rasters on disk: ${h.rasters_present}`;
+  } catch (e) { $('health').innerHTML = `<span class="badge warn">API unreachable</span> ${e.message}`; return; }
+  const projects = await j('/api/projects').catch(() => []);
+  const sel = $('projectSel');
+  sel.innerHTML = projects.length ? '' : '<option value="">no rasters downloaded yet</option>';
+  for (const p of projects) {
+    const o = document.createElement('option');
+    o.value = p.id; o.textContent = `${p.id} — ${p.label || p.mission_id || ''}`;
+    sel.appendChild(o);
+  }
+  if (projects.length) { sel.value = projects[0].id; loadProject(projects[0].id); }
+  else say('Gate 1 PASS (UI+API). Awaiting real OFO raster download.');
+}
+
+function setRasterSource(id, pid, role) {
+  const url = `${API}/tiles/${pid}/${role}/{z}/{x}/{y}.png`;
+  if (map.getSource(id)) map.moveLayer && null; // sources reload below
+  map.removeSource(id); // safe if absent? guarded by caller
+}
+
+async function ensureRaster(id, pid, role) {
+  const srcId = `${role}_${pid}`;
+  if (map.getSource(srcId)) return srcId;
+  map.addSource(srcId, { type: 'raster', tileSize: 256, maxzoom: 22, tiles: [`${API}/tiles/${pid}/${role}/{z}/{x}/{y}.png`] });
+  map.addLayer({ id: srcId, type: 'raster', source: srcId, paint: { 'raster-opacity': role==='chm' ? 0.75 : 1 } });
+  if (role === 'chm') map.moveLayer(srcId, map.getStyle().layers.length ? 'lyr_det' : undefined);
+  return srcId;
+}
+
+async function loadProject(pid) {
+  say('loading project ' + pid);
+  const p = await j('/api/projects/' + pid);
+  const roles = (p.rasters || []).map(r => r.role);
+  $('prov').innerHTML = `
+    <table>
+      <tr><td>Mission</td><td>${p.mission_id || '?'} ${p.capture_date ? '(' + p.capture_date + ')' : ''}</td></tr>
+      <tr><td>Plots</td><td>${(p.plot_ids||[]).join(', ') || '—'}</td></tr>
+      <tr><td>License</td><td>${p.license || '?'}</td></tr>
+      <tr><td>Attribution</td><td>${p.attribution || '?'}</td></tr>
+      <tr><td>Original CRS</td><td>${p.crs_original || '?'}</td></tr>
+      <tr><td>Rasters</td><td>${(p.rasters||[]).map(r=>`${r.role} ${r.width}x${r.height} ${r.crs||''}`).join('<br>')}</td></tr>
+    </table>`;
+  $('attr').innerHTML = `Imagery &amp; field data: Open Forest Observatory contributors (see mission metadata). Detections labelled “ours” were produced by the model/geometric run named in Runs; OFO precomputed products are never shown as ours. Ground points are surveyed stems, not canopy crowns.`;
+
+  const ortho = roles.includes('ortho') ? await ensureRaster('ortho', pid, 'ortho') : null;
+  const chm = roles.includes('chm') ? await ensureRaster('chm', pid, 'chm') : null;
+  if (ortho) map.setLayoutProperty(ortho, 'visibility', $('lyrOrtho').checked ? 'visible' : 'none');
+  if (chm) map.setLayoutProperty(chm, 'visibility', $('lyrChm').checked ? 'visible' : 'none');
+
+  // fit to ortho bounds
+  const om = roles.includes('ortho') ? await j(`/api/projects/${pid}/raster/ortho/meta`) : null;
+  if (om && om.bounds_wgs84) { const [w,s,e,n] = om.bounds_wgs84; map.fitBounds([[w,s],[e,n]], { padding: 30 }); }
+
+  // detections
+  let runs = [];
+  try { runs = await j(`/api/projects/${pid}/runs`); } catch {}
+  $('runs').innerHTML = runs.length
+    ? runs.map(r => `<div class="badge">${r.run_id}</div> <span class="muted">${r.model_id||r.method||''} · ${r.n_features??'?'} features${r.status&&r.status!=='succeeded'?' · '+r.status:''}</span>`).join('<br>')
+    : '<span class="muted">no detection runs on disk yet</span>';
+  if (runs.length) {
+    try {
+      const gj = await j(`/api/projects/${pid}/detections/${runs[0].run_id}.geojson`);
+      if (map.getSource('det')) map.removeLayer('det').setSource('det', gj); else {
+        map.addSource('det', { type: 'geojson', data: gj });
+        map.addLayer({ id: 'det', type: 'line', source: 'det',
+          paint: { 'line-color': '#31d158', 'line-width': 1.6 } });
+        map.addLayer({ id: 'det_c', type: 'circle', source: 'det',
+          paint: { 'circle-radius': 2.6, 'circle-color': '#31d158', 'circle-opacity': .85 } });
+      }
+    } catch (e) { say('detections: ' + e.message); }
+  }
+
+  // plots
+  try {
+    const gj = await j(`/api/projects/${pid}/plots.geojson`);
+    if (map.getSource('plot')) map.getSource('plot').setData(gj); else {
+      map.addSource('plot', { type: 'geojson', data: gj });
+      map.addLayer({ id: 'plot', type: 'line', source: 'plot',
+        paint: { 'line-color': '#ffc04d', 'line-width': 1.8, 'line-dasharray': [2, 2] } });
+    }
+  } catch { /* no plots known yet */ }
+
+  // ground stems
+  try {
+    const gj = await j(`/api/projects/${pid}/ground.geojson`);
+    if (map.getSource('ground')) map.getSource('ground').setData(gj); else {
+      map.addSource('ground', { type: 'geojson', data: gj });
+      map.addLayer({ id: 'ground', type: 'circle', source: 'ground',
+        layout: { visibility: 'none' },
+        paint: { 'circle-radius': 3, 'circle-color': '#ff5d5d', 'circle-stroke-color': '#2b0b0b', 'circle-stroke-width': 1 } });
+    }
+    $('lyrGround').checked = false;
+  } catch { $('lyrGround').checked = false; }
+
+  say(`project ${pid}: rasters=[${roles}] runs=${runs.length}`);
+}
+
+$('projectSel').addEventListener('change', () => loadProject($('projectSel').value));
+const toggle = (id, layer) => $(id).addEventListener('change', (e) => {
+  if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', e.target.checked ? 'visible' : 'none');
+});
+toggle('lyrOrtho', 'ortho'); toggle('lyrChm', 'chm');
+toggle('lyrGround', 'ground'); toggle('lyrPlot', 'plot');
+$('lyrDet').addEventListener('change', (e) => {
+  const vis = e.target.checked ? 'visible' : 'none';
+  for (const l of ['det', 'det_c']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', vis);
+});
+
+map.on('click', (ev) => {
+  const hits = map.queryRenderedFeatures(ev.point, { layers: ['det'].filter(l => map.getLayer(l)) });
+  const ghits = map.queryRenderedFeatures(ev.point, { layers: ['ground'].filter(l => map.getLayer(l) && map.getLayoutProperty('ground','visibility')!=='none') });
+  const f = hits[0] || ghits[0];
+  if (!f) { $('sel').innerHTML = '<span class="muted">Nothing here.</span>'; return; }
+  const p = f.properties || {};
+  const rows = Object.entries(p).filter(([,v]) => v !== null && v !== '' && v !== undefined)
+    .map(([k,v]) => `<tr><td>${k}</td><td>${String(v).slice(0,90)}</td></tr>`).join('');
+  $('sel').innerHTML = `<table>${rows}</table>`;
+});
+
+boot();
+</script>
+</body>
+</html>
