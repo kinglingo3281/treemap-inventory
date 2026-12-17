@@ -232,6 +232,3 @@ def index() -> FileResponse:
     return FileResponse(idx)
 
 
-@app.get("/walk")
-def walk_sheet() -> FileResponse:
-    return FileResponse(FRONTEND / "walk.html")

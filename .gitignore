@@ -37,3 +37,14 @@ exports/
 *.jpg
 *.jpeg
 *.heic
+
+*.insv
+*.lrv
+*.360
+*.gpx
+*.png
+*.bin
+*.webm
+*.mkv
+*.m4a
+*.pyc

@@ -1,13 +1,10 @@
 """No downloads, imagery or field records needed."""
-import json
-from pathlib import Path
 import unittest
 
 import numpy as np
 
 from scripts.canopy import crowns
 from scripts.rights import eligible
-from scripts.walk import process
 
 
 def peaks(grid, resolution=(1, 2), **changes):
@@ -50,47 +47,6 @@ class Canopy(unittest.TestCase):
     def test_bad_resolution(self):
         with self.assertRaises(ValueError):
             peaks(np.zeros((3, 3)), (1, 0))
-
-
-class Street(unittest.TestCase):
-    def setUp(self):
-        self.b = json.loads((Path(__file__).parents[1] / "examples/block.json").read_text())
-        self.control = dict(epsg=32618, start_en=[500000, 4200000], end_en=[500000, 4200040],
-                            tolerance_m=0.25, checks=[dict(local=[20, 2], en=[499998, 4200020])])
-
-    def test_local(self):
-        r = process(self.b)
-        self.assertNotIn("candidates", r)
-        self.assertEqual(r["observations"][1]["review"], ["revisit"])
-        self.assertEqual(r["observations"][0]["nearby"], ["pass2-A"])
-        self.assertEqual(r["observations"][3]["nearby"], ["pass1-A"])
-
-    def test_held_out_check(self):
-        r = process(dict(self.b, control=self.control))
-        features = r["candidates"]["features"]
-        self.assertEqual(len(features), 3)
-        self.assertLess(features[0]["geometry"]["coordinates"][0], -75)
-        self.assertGreater(features[1]["geometry"]["coordinates"][0], -75)
-        self.assertIsNone(features[0]["properties"]["accuracy_m"])
-
-    def test_failed_or_absent_check(self):
-        for change in (dict(checks=[]), dict(end_en=[500000,4200410]),
-                       dict(checks=[dict(local=[20,2], en=[499997,4200020])])):
-            r = process(dict(self.b, control={**self.control, **change}))
-            self.assertNotIn("candidates", r)
-            self.assertEqual(r["status"], "control_review")
-
-    def test_geographic_and_foot_units_rejected(self):
-        for epsg in (4326, 2263):
-            with self.assertRaises(ValueError):
-                process(dict(self.b, control=dict(self.control, epsg=epsg)))
-
-    def test_invalid_records(self):
-        for bad in (dict(station_m=41), dict(left_m=float("nan")), dict(id="pass1-C"),
-                    dict(kind="blocked"), dict(kind="crown")):
-            with self.assertRaises(ValueError):
-                process(dict(self.b, observations=[dict(self.b["observations"][0], **bad),
-                                                   self.b["observations"][2]]))
 
 
 class Catalog(unittest.TestCase):

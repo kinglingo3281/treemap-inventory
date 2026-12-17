@@ -1,46 +1,27 @@
-# A walking pass for streets with poor visibility
+# Short camera check
 
-## Decision
+Use a short, trusted original recorded with permission on a quiet route. Avoid bystanders and identifying details. Disable audio where available and verify the file. Keep the original segments and sidecars intact on encrypted storage outside Git. Protect derived frames, timing files and logs the same way. There is no automatic redaction. Work offline. Use only synthetic files in shared coding sessions.
 
-Start with the least expensive baseline experiment. Measure trunks from the sidewalk, then compare with the usual field workflow. Try an instrumented cart only after measuring how much time is spent carrying equipment versus interpreting imagery and correcting locations.
+## Acquisition experiment
 
-The target is fewer missed trees and less office reconciliation per accepted inventory record. A professional reviewer retains responsibility for identification, diameter, condition, priority and risk. Existing field software remains the system of record.
+1. Try a rigid centred backpack pole just high enough to clear the head. Check stability, clearance and visible blind zones in a short preview. Record mount geometry, guards, lens changes, firmware, mode and light.
+2. Start with a stationary few seconds, then walk normally, move slightly sideways, turn, return and stop. Try 60 seconds in X5 standard 360 8K30 daylight and repeat at 5.7K60. Inspect blur, clipping, pole movement and occlusions. An optional timestamped phone track supplies approximate context only.
+3. Keep the native file. Reframing, trimming, stabilisation or re-encoding can remove timing data. A stitched preview can help inspection. Geometry will require calibrated rays from original lenses.
+4. Review from another permitted viewpoint if there is a blind zone. Looking around from one position cannot reveal a trunk behind an opaque obstacle.
 
-[An urban forestry proposal for Providence](https://www.providencecity.com/media/15036#page=11) describes a GPS-enabled tablet, diameter tape and GIS delivery. Existing field platforms support field forms, GIS layers and inspections. A useful first integration is a reviewed data layer with an agreed field mapping. No private API access or partnership is assumed.
+## Command contract
 
-## Field convention
+Run `python -m ground.video MODE INPUT NEW_DIRECTORY --step 10` from the root. Step is the interval in decoded frames. Every frame is decoded for timing. The second pass saves sampled previews. Leave space for PNGs. Intended for short clips up to 90 seconds. A timeout, unsupported stream, bad timestamps or partial directory calls for inspection and a new output directory. Treat only a finished report as a completed run.
 
-Choose an accessible straight reference line between two repeatable features A and B. Use a new block code at a bend. Record horizontal distance from A along the line and perpendicular distance from that line to the stem centre. Face from A toward B even when walking back. Positive offset is left. Use a measured baseline, not footsteps or the phone position. Keep obstructed stations as revisit records. Confirm both sides and mark unresolved gaps. The sheet has no autosave. Save each block separately.
+| Mode | Input | What to inspect |
+|---|---|---|
+| x5 | Indexed v3 camera trailer with records 1, 3 and 4 and two video tracks | Both lens previews, raw words in motion.csv, exposure.csv, per-stream presentation clocks and review flags |
+| packed | Two fisheyes side by side on one track | Packing and decode only |
+| erp | Full equirectangular sphere | 1024 × 512 preview, column proposals and seam-aware tracks |
+| flat | Regular video | 768 × 432 preview and column proposals. No calibrated angle |
 
-A short anonymous observation ID is unique within a sheet. The nearby flag uses distance between observations in that local frame. It deliberately keeps both sightings. Separate passes need distinct IDs in a shared sheet. Never combine independent coordinate frames by proximity alone.
+The X5 reader scans all timestamps and estimates median cadence on the first 3,000 intervals. It assumes microseconds, 20-byte motion records and 16-byte exposure records. The illustrative ±32 g norm needs independent unit verification. Comparing elapsed exposure and frame times removes a constant offset and cannot establish absolute synchronization. Record 1 is checked for presence only. Other firmware may use different layouts.
 
-## Optional map registration
+Exit 2 indicates warnings. Exit 0 only means the enabled checks were clear. A command failure is a separate error. Never treat a structurally plausible file as a calibrated rig.
 
-A reviewer may add a `control` object to the input JSON. The values below are synthetic for testing the conversion only. Use a locally appropriate projected CRS with metre units, surveyed or otherwise verified endpoint coordinates in easting/northing order, and an independently measured interior check. Do not copy these coordinates into real work.
-
-```json
-{
-  "epsg": 32618,
-  "start_en": [500000, 4200000],
-  "end_en": [500000, 4200040],
-  "checks": [{"local": [20, 2], "en": [499998, 4200020]}],
-  "tolerance_m": 0.25
-}
-```
-
-The transformation rotates and translates measured offsets without adjusting scale. Use short horizontal runs where grid-to-ground differences are negligible for the project. A failed length check, absent independent check or excessive checkpoint residual suppresses all geographic output. A common shift shared by the controls and checks can still pass. Independently verify datum, units, reference source, capture date and rights. The software cannot verify independence or detect every systematic error.
-
-Run `python scripts/walk.py block.json > report.json`. Only reports marked `candidate_review` contain a GeoJSON FeatureCollection in `candidates`. Keep the complete report with the review layer. Blocked views have no point. Accuracy remains null. Record the actual method and preserve receiver metadata separately where available, following the [Field Maps data collection guidance](https://doc.arcgis.com/en/field-maps/11.5/prepare-maps/high-accuracy-data-collection.htm). Confirm the customer's coordinate system, asset IDs, offset policy and import schema before delivery.
-
-## Pilot design
-
-1. Agree on scope first. Define a counted stem, multistem trees, ownership boundary, acceptable positional statistic, completeness and revisit policy. [San Diego's specification](https://www.sandiego.gov/sites/default/files/2024-09/10090034-24-c-lot-a.pdf#page=19) illustrates a sub-metre requirement. Other contracts may differ.
-2. Select three permitted blocks with open sky, heavy canopy and parked vehicles or tall buildings. Aim for 30–50 eligible stems on each. Include close pairs and gaps. Keep photographs and addresses outside the development repository.
-3. Have an independent crew document the reference census, stem centres and uncertainty. Keep reference stems out of registration. Use distinct checkpoints spaced along each run. If reference accuracy is unknown, report completeness and time only.
-4. Compare the existing tablet method with walking offsets on the same blocks. Alternate which method goes first and blind reviewers to reference answers. Track setup, capture, retries, review and export minutes separately. Record measured setup and equipment costs.
-5. Match one-to-one with field adjudication. Report missed stems, extra records, duplicate rate, unresolved gaps, median and 95th percentile horizontal error, maximum error, share inside tolerance and minutes per accepted stem by block. Report unmapped observations separately to avoid flattering error rates.
-6. Move forward only if agreed accuracy and completeness hold while total labour falls. Re-measure failures with better control, a survey instrument or an approved receiver. If setup time consumes the benefit, test automated capture before adding hardware.
-
-## Why check absolute position separately?
-
-[Roberts et al.](https://digitalcommons.usf.edu/geo_facpub/2267/) studied street-level photogrammetry over short street segments. The reported coordinate spread is not a guarantee for a smartphone. [Mobile laser scanning research](https://doi.org/10.1016/j.srs.2024.100121) found strong relative precision could coexist with poor georeferencing. Local geometry from visual tracking can drift. Repeated landmarks, loop closure and independent spatial checks address different errors. A capture route that looks consistent on screen can still be displaced on the city map.
+In report.json each track consists of zero-based frame and preview column pairs. Red marks in review.jpg show sampled proposals, including short-lived ones. Only unambiguous links within 16 pixels survive, with at least three consecutive observations. Gaps in video timing suppress tracks. Frame numbers and decoded timestamps remain available in the report and per-stream CSVs. Review still images for low contrast and shadows. A quiet interval cannot prove an empty street. Shapes include poles, signs and building edges.

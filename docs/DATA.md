@@ -2,7 +2,7 @@
 
 ## Code review
 
-Use an extracted snapshot of the review branch in a fresh directory. Git history on the original private repository still contains historical build logs. A branch is not an access boundary. Do not grant access to unrelated repositories, prior session transcripts, credentials, customer exports or residential imagery. Confirm ownership and the current coding programme terms before sharing. Keep the code review limited to the included synthetic examples and tests. These require no catalogue, API key, camera, GPS or external service. Use anonymous block codes and keep field sheets outside Git.
+Use an extracted snapshot of the review branch in a fresh directory. Git history on the original private repository still contains historical build logs. A branch is not an access boundary. Do not grant access to unrelated repositories, prior session transcripts, credentials, customer exports or residential imagery. Confirm ownership and the current coding programme terms before sharing. Keep the code review limited to the included synthetic examples and tests. These require no catalogue, API key, camera, GPS or external service. Use anonymous block codes and keep recordings and review outputs outside Git.
 
 ## Existing imagery workflow
 
@@ -19,4 +19,4 @@ The detector smooths the grid with a Gaussian specified in metres and normalises
 
 The legacy centroid fields identify peak locations. Boxes are approximate bounds. Tall structures, short vegetation, joined crowns and lower-storey stems require inspection. Historical survey overlays have independent registration and dates. No individual tree match follows from a nearby point.
 
-The web map loads MapLibre assets from a CDN. The walk sheet is standalone. Do not put personal records or secrets in development inputs or commit generated assets. No actual field observations are bundled.
+The web map loads MapLibre assets from a CDN. The ground review images are local. Do not put personal records or secrets in development inputs or commit generated assets. No actual field observations are bundled.

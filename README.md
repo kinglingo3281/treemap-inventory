@@ -1,48 +1,39 @@
-# TreeMap · Urban tree inventory
+# TreeMap · Street trees from a walking survey
 
-A parked van can hide three trunks. An overhead view can show a single joined crown. TreeMap keeps those observations distinct so a field crew can see what needs a second look before handing a city its inventory.
+A crew member walks a block with a backpack camera. Which trunks did they see twice? Which stretch did a parked van hide? The goal is to show the smallest useful return walk and produce a reviewable inventory without RTK, flight, markers, pre-existing maps or measuring each tree in the field.
 
-## Try the field workflow first
+**Current build** · CPU prototype for short clips. It checks recordings, finds dark vertical shapes in flat or panoramic previews, links conservative repeats and produces a local contact sheet. Only the simulator computes positions. No real-world tree counts, diameter, coordinates or coverage guarantees yet.
 
-Open [frontend/walk.html](frontend/walk.html) in a browser after downloading the checkout. This single file works locally without a server, account, GPS or image upload. It keeps entries in memory. Download the JSON before closing the tab.
+## Run the demo
 
-1. Pick a straight 40 m baseline for this exercise. Enter a sighting at 5 m, 1.1 m to the left.
-2. Mark the view blocked at 14 m. Record another sighting at 5.2 m, 1.05 m left.
-3. Check that the pair is flagged and the obstruction remains on the revisit list. A repeat observation could be a separate nearby trunk. Only a reviewer should combine them.
-
-From the repository root, replay the included **synthetic** example using Python 3.11 or newer. No packages are needed for local-only mode.
-
-```sh
-python3 scripts/walk.py examples/block.json
-```
-
-Expected output includes four observations, two related sightings, one revisit and no geographic coordinates. Substitute a downloaded JSON file for the example to process a field sheet. See [field protocol](docs/FIELD.md) for optional control points, GIS export and the pilot design.
-
-## What works today
-
-| Component | Output | Boundary |
-| --- | --- | --- |
-| Walking survey | Manually measured stem offsets, missed views, review flags | One straight baseline per sheet. No automatic phone tracking |
-| Control check | Optional WGS84 GeoJSON candidates after independent checks | Accuracy is unknown until measured against field truth |
-| Canopy analysis | CPU peak detector, height estimates and approximate boxes | A canopy peak is distinct from a ground stem |
-| Raster viewer | Local FastAPI service, MapLibre layers, detections and reference plots | Requires separately staged data and web access for MapLibre assets |
-
-TreeMap does not yet reconstruct a walk from video, navigate a rover, classify species, assess tree risk, or sync with a commercial inventory system. The next experiment is a second independent walk with blocked views and measured reference trees.
-
-## Development and verification
+From the repository root on Ubuntu with Python 3.11+ and FFmpeg including ffprobe installed, use a fresh output directory each time.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install numpy scipy Pillow
 python -m unittest discover -s tests -v
+python -m ground.sandbox captures/demo01
+```
+
+Open `captures/demo01/review/review.jpg` for sampled evidence. Compare `solution.json` with `score.json` in the demo folder. A successful run recovers three visible synthetic targets and flags frames 26–29. A fourth target remains obscured. The simulator supplies a simplified camera trajectory and inertial measurements. It does not solve camera motion from images.
+
+## Inspect an original clip
+
+```sh
+python -m ground.x5 /path/to/original.insv
+python -m ground.video x5 /path/to/original.insv captures/check01 --step 30
+```
+
+Read [capture and output details](docs/FIELD.md) before interpreting any result. See [external fixture replay](docs/REPLAY.md) for the X5 metadata test, outdoor footage and indoor negative control. [Roadmap and decision criteria](docs/ROADMAP.md) describe what would justify a rental and a field pilot.
+
+## Existing aerial pipeline
+
+Canopy-height peak detection and the raster viewer remain separate. A ground stem and an overhead crown can have different identities. Follow [data setup](docs/DATA.md) for independently authorised rasters.
+
+```sh
+python -m pip install -r requirements.txt
 bash scripts/serve_backend.sh
 ```
 
-Open [the map](http://127.0.0.1:8001/) or [field sheet](http://127.0.0.1:8001/walk). Empty maps are expected until data is staged. In another terminal run `bash scripts/check_release.sh` to check HTTP availability only. See [data handling and setup](docs/DATA.md) before bringing in imagery.
-
-The original October 2026 prototype recorded 3,657 canopy candidates on OFO mission 000234 and displayed 6,318 historical reference stems. These are separate populations with different dates and coverage. Neither count measures accuracy. Version 2 changes the detector and has not been benchmarked on that mission.
-
-## Research and development
-
-[Field design and acceptance measures](docs/FIELD.md) · [Data and reproducibility](docs/DATA.md) · [Engineering roadmap](docs/ROADMAP.md)
+Open [the viewer](http://127.0.0.1:8001/). Run `bash scripts/check_release.sh` in another terminal for HTTP availability. Historical notes recorded 3,657 candidate peaks and 6,318 reference stems for OFO 000234. Different dates and coverage prevent interpreting those counts as accuracy. The revised detector still needs a fresh benchmark.
