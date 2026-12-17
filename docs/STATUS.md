@@ -34,6 +34,15 @@ The run was recorded in the original STATUS and final handoff at source checkpoi
 
 The CPU tests exercise pure array geometry, generated images, FFmpeg and decision logic. They do not rerun the original geospatial service or establish real-time throughput, UI visual quality, accuracy, commercial readiness or hardware compatibility.
 
+## Expanded software checks
+
+- Generated a projected GeoTIFF with two irregular crowns and a masked hole. Polygonized a cropped window, verified topology, reprojected the results back to the native grid and compared areas and positions. The viewer now selects independent box and polygon runs. No browser or original-mission rerun is implied.
+- Rendered paired synthetic lens views to check spherical seam blending, invalid rotations and explicit missing pixels. The panorama expects supplied calibration and synchronization.
+- Recovered a four-frame path using detected patches without supplying true poses. The default toy scene ended about 0.026 first-baseline lengths from the expected position. This controlled result has no metric or field interpretation. The independent street inventory simulation still consumes its own trajectory.
+- Tested the return planner on two 30 m street margins with known obstruction geometry. The offset route covers six metres and could improve four metres of uncertain or blocked frontage. No blind-zone detector inferred the van from pixels.
+- Imported offline decisions into a scoped SQLite journal. Verified idempotent retries, rejected conflicts, retained inspections, reassignment for correction, separate evidence and second review. Round-tripped a generated GeoPackage through GDAL with nullable measurements, nonspatial assets and a separate canopy layer.
+- Exercised generated explorer controls with Node and a stubbed canvas. The oblique view projects simulated heights and does not reconstruct a point cloud. Inspect actual rendering in a supported browser before treating the layout as verified.
+
 ## Open capability checks
 
 The original proposal for a second version is intact. [Geometry](archive/ARC_V02_GEOMETRY.md) needs measured non-rectangular crowns on real raster data. [RGB](archive/ARC_V02_SCOPE.md) needs an independent licensed model run. [Interface](archive/ARC_V02_UI.md) needs a real layer and inspector test. [Acceptance](archive/ARC_V02_ACCEPTANCE.md) needs a fresh end-to-end exercise. Full drone reconstruction, live FPV, production 3D inspection and geographic walking output remain open.

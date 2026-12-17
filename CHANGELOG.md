@@ -1,5 +1,12 @@
 # Development history
 
+## Offline inventory and spatial experiments
+
+- Added the combined survey explorer and an offline end-to-end verification command.
+- Traced estimated crown regions, exported bounded GDAL polygons and added separate aerial run selectors.
+- Added image-derived short trajectories, calibrated spherical previews and a geometric coverage planner.
+- Connected exported review decisions to a local SQLite journal, inspection history, return tasks and separate GIS tables.
+
 ## Aerial documentation and replay
 
 - Restored the October survey record and archived the initial pipeline, schema, milestone plan and data-source notes. Recovered the separately packaged v0.2 scope, segmentation, UI and acceptance specifications.

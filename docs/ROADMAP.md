@@ -33,7 +33,7 @@ The [aerial guide](../aerial/README.md), [FPV design](FPV.md), [operations speci
 
 ## Limits of the current experiments
 
-The relative pose solver consumes matched pixels. The synthetic inventory demo still consumes a supplied trajectory. Passing both tests does not link them into visual odometry. Use held-out environments and fixed evaluation rules before changing thresholds. A similarity fit may score shape, never scale. A single camera position cannot see through an opaque obstruction.
+The image motion baseline now finds matches and chains relative poses on a small textured point scene. The review panorama can blend a supplied synchronized pair. Neither component establishes an X5 calibration or a real-world trajectory. The synthetic inventory demo still consumes a supplied trajectory. The next integration test must replace that trajectory with recovered poses and validate scale on an unseen walk. The local journal and GIS package still need authenticated sync and a client round trip. Use held-out environments and fixed evaluation rules before changing thresholds. A similarity fit may score shape, never scale. A single camera position cannot see through an opaque obstruction.
 
 The existing aerial branch of the software can supply separate canopy context. Keep it optional. The ground workflow must operate without an aerial layer, mandatory GPS, RTK, surveyed markers, internet or regional datasets.
 

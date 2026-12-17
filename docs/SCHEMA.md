@@ -11,6 +11,10 @@
 
 The [aerial model definitions](../backend/app/models.py) include proposed fields that can remain empty. Missing scale, ground position, uncertainty, diameter, species, condition and risk must stay unknown unless obtained and validated independently.
 
+## Local journal
+
+A request key and monotonically increasing revision are scoped by tenant and project. Replaying the events rebuilds sightings, approvals, association links, inspections, retirements and tasks. Observation identity is the source digest plus queue item ID. Asset IDs outlive corrections. Typed reviewer codes are not proof of identity. See [command contracts and interchange](../inventory/README.md).
+
 ## Planned operational records
 
 A project contains passes. Each pass contains segments and timestamped observations. An asset has an independent durable ID and can link many observations through reviewed associations. An inspection can create a work order. A work order owns assignments, completion evidence and audit decisions. A revisit can cover a segment with zero sightings. Preserve source frame references through merges, splits, corrections and rejected detections.

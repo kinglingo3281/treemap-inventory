@@ -10,6 +10,19 @@ TreeMap began with a drone survey and a clickable forest map. Aerial imagery is 
 
 *Original design concept for the live observer. The flight feed, telemetry and controls shown here are proposed. [See all three interface studies](docs/DESIGN.md).*
 
+## Open the offline survey explorer
+
+With Python 3.11+, NumPy, SciPy, Pillow, FFmpeg and ffprobe installed, run the following in the repository root. Choose a new output directory on each run.
+
+```sh
+python -m inventory.demo captures/example
+xdg-open captures/example/survey.html
+```
+
+Select a numbered crown and switch between the map and an oblique height surface. Check which flight frames contain its peak. In Street review, select frame 26 to inspect the visibility failure. Compare two return paths around a simulated van. In Camera motion, inspect how the solver recovers a short path from pixels without reading camera positions.
+
+The four experiments are synthetic and independent. The display is a self-contained snapshot. For editable review open `captures/example/street/review/index.html`. The [journal guide](inventory/README.md) explains how to persist a review, link observations, assign returns and export CSV, JSON and GeoPackage records.
+
 ## The first working survey
 
 The October prototype opened a **real 18.33 ha drone survey** from Open Forest Observatory. The local application served a high-resolution orthomosaic, terrain and canopy-height tiles, selectable detections and independent field-reference layers. TreeMap's own CPU detector produced **3,657 canopy candidates** from the supplied height grid in 4.1 seconds.
@@ -20,9 +33,9 @@ The aircraft imagery was captured in 2023. The 6,318 reference stems came from t
 
 | Start with | What runs today | Where it leads |
 |---|---|---|
-| [Prepared aerial imagery](aerial/README.md) | Screen a mission, stage GeoTIFFs, extract height peaks, serve map tiles and inspect GeoJSON layers | Crown boundaries, independent RGB detection and linked 3D inspection |
+| [Prepared aerial imagery](aerial/README.md) | Screen a mission, stage GeoTIFFs, extract peaks, trace estimated crowns, compare map runs and export GIS layers | Real-mission crown validation, independent RGB detection and linked 3D inspection |
 | [Overlapping images and recorded preview](docs/FPV.md) | Stitch a controlled image strip, inspect overlap, replay frame quality and track relative image displacement | Full photogrammetry and optional live FPV observation using a ground receiver |
-| [Walking footage](ground/README.md) | Inspect lens streams and timing, review sighting tracks, request return visits and restore a decision history | A portable inventory for locations without flights, RTK, control markers or existing maps |
+| [Walking footage](ground/README.md) | Check timing, blend calibrated lens pairs, estimate relative motion on small image sets and review sightings | A portable inventory for locations without flights, RTK, control markers or existing maps |
 
 These are complementary prototypes. The [association design](docs/PIPELINE.md) describes how a surveyed stem, an aerial peak and a video track can eventually support one asset. Today those records remain separate.
 
@@ -66,9 +79,10 @@ Install `requirements.txt`, follow [data setup](docs/DATA.md) and start `bash sc
 
 ```sh
 python -m unittest discover -s tests -v
-node tests/review_logic.cjs
+# Full workflow checks with Node 20+ and FFmpeg
+bash scripts/verify_local.sh
 ```
 
-The Python suite covers generated media, camera records, relative geometry, canopy detection, aerial registration and review packaging. The optional Node 20+ check exercises the decision state machine. Browser smoke testing requires Playwright and its Chromium build with `python tests/review_browser.py`. For the separately staged service, `bash scripts/check_release.sh` checks reachability only.
+The Python suite covers generated media, camera records, relative geometry, canopy detection, aerial registration and review packaging. The full workflow also checks the decision state machine, explorer controls, exports and encoded flight replay. GeoTIFF and GeoPackage tests require GDAL bindings. Set PYTHON to the interpreter containing them or those tests will skip. Browser smoke testing requires Playwright and its Chromium build with `python tests/review_browser.py`. For the separately staged service, `bash scripts/check_release.sh` checks reachability only.
 
 **Current phase** · Software development and regression testing. A full reconstructed flight, live Pi feed, real walking trajectory, production 3D viewer and multi-user operations system still require implementation or validation.

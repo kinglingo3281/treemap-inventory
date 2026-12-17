@@ -15,4 +15,4 @@ Decisions live in browser memory until export. Typed notes must be recorded befo
 
 The longer workflow covers location capture, asset tracking, inspections, audits and crew completion. The browser desk handles evidence review and revisit decisions. It assumes no vendor integration or customer schema.
 
-Next, separate a persistent tree ID from any number of observations, create inspection revisions, link work assignments and return evidence, and reconcile duplicate records. Preserve explicitly unresolved cases and a history of corrections. Test export against a documented interchange schema before claiming compatibility with any outside system.
+The [local journal](../inventory/README.md) now separates a persistent tree ID from its observations and links inspections, assignments and returns. The browser exports decisions for explicit import. Cross-device reconciliation is still pending. Preserve explicitly unresolved cases and a history of corrections. Test export against a documented interchange schema before claiming compatibility with any outside system.

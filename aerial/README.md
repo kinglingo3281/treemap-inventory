@@ -64,3 +64,19 @@ Produce a dense cloud, classify sufficient ground support for a terrain estimate
 ## 4. Crown and RGB extensions
 
 Retain existing bounds for comparison. Segment real canopy cells from peak markers, polygonize in the native grid, validate topology, measure projected area and distinguish equivalent crown diameter from trunk diameter. Run an independent RGB detector on licensed image chips, apply the crop transform, deduplicate tile boundaries and retain scores only from the model that produced them. Compare conflicts against individual examples before attempting fusion. See [original polygon specification](../docs/archive/ARC_V02_GEOMETRY.md).
+
+## 5. Bounded crown segmentation
+
+Use a Python interpreter containing NumPy, SciPy and matching GDAL Python bindings with GEOS support. The optional command was exercised under the Linux system Python with GDAL 3.10.3. An environment with Rasterio alone may lack the osgeo module.
+
+```sh
+python -m aerial.polygons trial01 /path/to/canopy.tif --window 0 0 512 512 --attribution "Approved source and terms"
+```
+
+Supply an actual project key matching a staged raster and a valid pixel window in x, y, width, height order. The command accepts north-up projected grids in metres, up to 4,194,304 cells per run. Verify vertical units independently if the band lacks a unit label. Mask invalid cells. Scale and offset are applied before thresholding.
+
+The marker flood begins at separated maxima. A priority queue grows connected regions across the smoothed canopy surface. Missing and low cells remain excluded. The algorithm caps the distance from the seed and discards regions below the minimum area. The default settings are a 2 m height floor, 2 m separation, 6 m maximum radius, 0.35 m Gaussian sigma and 1 m² minimum area. Sensitivity depends on tree size and pixel spacing. Flags indicate possible boundary truncation at a window, missing cell or radius limit.
+
+GDAL traces the labeled cells in the window's native grid. The exporter checks projected area against the cell count before transforming to WGS84. The equivalent diameter describes a circle with the same crown area. It is unrelated to trunk diameter. Candidate IDs are scoped to a run. Never sum adjacent chip counts without reconciling shared edges.
+
+The viewer offers separate run selectors for these estimated polygons and original peak boxes. Compare their footprints on the same map. Overlay the reference layer only after checking dates and registration. The generated GeoTIFF test checks irregular boundaries, holes, area and the window offset. It does not establish botanical validity or reproduce the original mission.

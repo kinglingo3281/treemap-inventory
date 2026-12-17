@@ -27,9 +27,9 @@ This diagram describes the intended system. Dashed links are outstanding integra
 |---|---|---|
 | Aerial image preview | Find a translation between adjacent, similarly oriented chips and blend common pixels | Local contact mosaic and coverage counts. Implemented for a limited test |
 | Aerial mapping | Recover camera poses and a 3D surface, correct perspective and relief, then sample a common map grid | Orthophoto, point cloud, surface and terrain products. Import of prepared products works. Reconstruction is planned |
-| Walking panorama | Calibrate two lens models and a fixed relative orientation, then blend the overlap at one exposure | Sphere for inspection. Two images taken at the same time cannot stand in for a walk around the tree |
+| Walking panorama | Calibrate two lens models and a fixed relative orientation, then blend the overlap at one exposure | A calibrated image pair can produce a blended offline sphere for inspection. Two images taken at the same time cannot stand in for a walk around the tree |
 
-A separate fourth operation, registering successive walking positions, recovers a trajectory from different exposures. A stitched video alone does not supply scale, camera positions or ground coordinates. A projected raster should never inherit the device GPS fix as its tree position.
+A separate fourth operation, registering successive walking positions, recovers a trajectory from different exposures. The [pixel-only test](../ground/README.md) now does this on synthetic single-lens images in arbitrary units. A stitched video alone does not supply scale, camera positions or ground coordinates. A projected raster should never inherit the device GPS fix as its tree position.
 
 ## Planned registration and association
 

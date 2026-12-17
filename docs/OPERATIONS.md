@@ -10,14 +10,14 @@ A coordinator defines the site boundary, eligibility rules, required attributes,
 
 | Area | Working foundation | Production requirement and failure case |
 |---|---|---|
-| Client and project setup | Local folders, mission metadata | Organizations, projects, sites, corridors, contracts, schema versions, units and required fields. Prevent one tenant from reading another tenant's imagery or exports |
+| Client and project setup | Local project journal, scoped records and mission metadata | Organizations, projects, sites, corridors, contracts, schema versions, units and required fields. Prevent one tenant from reading another tenant's imagery or exports |
 | Assignment | Review items and reasons | Assign by area, route, crew and due date. Cache forms, allowed layers and prior IDs offline. Prevent conflicting ownership after reassignment |
 | Collection | Local replay and frame references | Preserve original media hashes, device profile, side of route, access limits and operator bookmarks. Detect clock jumps, interruptions, insufficient storage and missing segments |
-| Tree register | Candidate tracks and independent reference layers | Stable tree IDs with child stems, site status, location quality, measurements, repeat visits, planting, removal and replacement. Keep merge and split history |
+| Tree register | Persistent IDs, reviewed associations, retirement and inspections | Stable tree IDs with child stems, site status, location quality, measurements, repeat visits, planting, removal and replacement. Keep merge and split history |
 | Inspections | Reviewer decisions with note and frame | Configurable forms, mandatory evidence, units, observations versus recommendations, due dates, attachments, responsible professional and sign-off |
 | Work and return visits | Request, report, close and reopen | Dispatch, assignment changes, blocked access, partial completion, reasons, linked return pass, before/after evidence, quantities and time |
 | Quality assurance | Second reviewer code and restore validation | Authenticated role separation, blind sampling, rejection reasons, issue correction, reinspection and immutable revisions |
-| Reporting | Local JSON and aerial GeoJSON | Eligible versus reviewed totals, uncovered lengths, accepted assets per person-hour, rejection rate, age of open items, changes since prior release and export reconciliation |
+| Reporting | JSON, asset CSV, geographic canopy layers and GeoPackage tables | Eligible versus reviewed totals, uncovered lengths, accepted assets per person-hour, rejection rate, age of open items, changes since prior release and export reconciliation |
 
 ### Record decisions
 
@@ -27,7 +27,7 @@ A return visit needs an assignment ID, target interval, expected side and view, 
 
 ### Deployment design
 
-Start with a local SQLite catalog, an append-only decision history and content-addressed media. Package approved GIS data separately. For shared work, evaluate a hosted spatial database and object storage with tenant checks on every query, media request, background job and export. Keep roles for collector, reviewer, supervisor, administrator and read-only customer. Test revoked access, device loss, redaction, retention, erasure and restoration from backups. The prototype's typed reviewer codes do not provide these guarantees.
+The [SQLite journal](../inventory/README.md) replays local events and uses evidence digests. A managed media store remains outstanding. Package approved GIS data separately. For shared work, evaluate a hosted spatial database and object storage with tenant checks on every query, media request, background job and export. Keep roles for collector, reviewer, supervisor, administrator and read-only customer. Test revoked access, device loss, redaction, retention, erasure and restoration from backups. The prototype's typed reviewer codes do not provide these guarantees.
 
 Use a client event ID, base revision and idempotency key for offline submissions. Resume interrupted uploads by verified chunks. Never silently discard concurrent inspection edits or allow an older device to revive a deleted asset. Resolve conflicts explicitly. Test identical retries, offline reassignment, conflicting edits, stale attachments and partial synchronization across two tenants.
 
