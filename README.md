@@ -4,11 +4,17 @@
 
 TreeMap began with a drone survey and a clickable forest map. Aerial imagery is excellent for studying the canopy. At street level, a crew may find several stems under one crown, a trunk hidden behind a parked van or a tree that cannot be seen from above. TreeMap aims to bring both views into one inventory, with a way back to the original evidence for every decision.
 
-[Mission](docs/MISSION.md) · [Verified results](docs/STATUS.md) · [Architecture](docs/PIPELINE.md) · [Roadmap](docs/ROADMAP.md) · [Design archive](docs/archive/README.md)
+[Project guide](docs/PROJECT_INDEX.md) · [Mission](docs/MISSION.md) · [Development arc](docs/ARC.md) · [Open work](TODO.md)
+
+[Verified results](docs/STATUS.md) · [Architecture](docs/PIPELINE.md) · [Roadmap](docs/ROADMAP.md) · [Design archive](docs/archive/README.md)
 
 ![Original design concept for TreeMap with a coverage map, flight lines, live preview and selected tree](docs/concepts/live.png)
 
 *Original design concept for the live observer. The flight feed, telemetry and controls shown here are proposed. [See all three interface studies](docs/DESIGN.md).*
+
+## Current direction
+
+The next software milestone is to connect image-derived motion to the walking inventory without feeding it known positions. The parallel aerial milestone is to verify the canopy estimates on an authorized survey and compare them to independent image detections. The operations milestone is a complete offline assignment, correction, second review and reconciled GIS delivery. The [work ledger](TODO.md) distinguishes these goals from working examples.
 
 ## Open the offline survey explorer
 

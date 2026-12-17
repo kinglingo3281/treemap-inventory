@@ -1,5 +1,7 @@
 # TreeMap software roadmap
 
+[Development sequence](ARC.md) · [Task checklist](../TODO.md) · [Tested behavior](STATUS.md)
+
 The core question is how many missed trees a reviewer can recover per extra minute of work. Measure unique accepted assets, total review time, false alarms and revisits together. Every stage below can start with generated or authorised recorded data.
 
 ## Work that precedes any equipment decision

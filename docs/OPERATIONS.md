@@ -2,6 +2,21 @@
 
 The immediate product question is whether a crew can bring back evidence good enough to reduce repeat work. The longer objective is a full inventory and operations workflow capable of replacing separate collection, inspection, dispatch, quality assurance and reporting steps. No private customer data, vendor interface or partnership is assumed.
 
+## Planned workflow from assignment to release
+
+The [task register](../TODO.md#5-complete-the-field-and-office-workflow) tracks remaining implementation. A crew needs enough context to work without network access. A supervisor needs a record of what was actually completed and what remains inaccessible. The customer needs a release that can be reconciled with the previous one.
+
+| Stage | Planned record and decision |
+|---|---|
+| Intake | Version the site or circuit boundary, applicable work codes, required attributes, units, acceptance tolerances, layer permissions and effective date |
+| Planning | Divide the area into passes and assignments, choose permitted capture methods, attach a due date and crew, and retain reasons for exclusions |
+| Field forms | Support conditional fields, required photos, notes, measurement protocol, access status and validation. Keep unknown, absent and unobserved distinct |
+| Inspection | Link the original frame, current location solution, previous inspection, identified stems and reviewer amendments. Flag near duplicates and suspected changes |
+| Work planning | Separate a recommendation from an approved work order. Record priority, quantity, responsible party and sign-off. A sighting alone cannot authorize treatment |
+| Crew completion | Record partial work, quantities, time, follow-up, before and after evidence and any access refusal. Keep incomplete areas open |
+| Quality control | Select an independent audit sample, document defects, send a correction back to the right crew and preserve the previous decision |
+| Handoff | Reconcile counts, filters, spatial references and media. Deliver accepted assets, exceptions and a change report for the next cycle |
+
 ## A day in the proposed workflow
 
 A coordinator defines the site boundary, eligibility rules, required attributes, tolerances and delivery format. A crew downloads an offline assignment. While recording, the collector can bookmark a blind interval without inventing a tree. Back at the workstation, the reviewer follows a suspected stem through several original views, checks nearby assets and flags an unresolved association. A second operator revisits one side of the block. Only after inspection and QA can the new asset enter a release. Later inspections append changes to the same asset, retaining the original evidence.
