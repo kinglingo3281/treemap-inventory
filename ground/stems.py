@@ -63,6 +63,7 @@ def link(samples):
 
 def run(source, output, semantic=None):
     """Preserve original evidence and surface only persistent proposals for review."""
+    import hashlib
     import json
     import shutil
     from PIL import Image
@@ -76,8 +77,11 @@ def run(source, output, semantic=None):
         raise ValueError('requires original flat preview')
     stream = report['streams'][0]
     if semantic:
+        semantic_digest = build(semantic)['source']
         side = json.loads((semantic/'report.json').read_text())
-        if side.get('semantic', {}).get('source') != digest:
+        if (side.get('semantic', {}).get('source') != digest or
+                [s['image'] for s in side['streams'][0]['samples']] !=
+                [s['image'] for s in stream['samples']]):
             raise ValueError('semantic evidence belongs to another preview')
     output.mkdir(parents=True, exist_ok=False)
     stream['baseline_tracks'] = stream['tracks']
@@ -90,6 +94,7 @@ def run(source, output, semantic=None):
         if semantic:
             from .semantic import canopy_support
             file = semantic/('labels-'+name)
+            sample['label_sha256'] = hashlib.sha256(file.read_bytes()).hexdigest()
             with Image.open(file) as im:
                 if im.size != (768, 432) or im.mode != 'L':
                     raise ValueError('invalid label dimensions or encoding')
@@ -101,6 +106,17 @@ def run(source, output, semantic=None):
     stream['stem_reviews'] = found
     report['stem_screen'] = dict(source=digest, tracks=len(found), method='ridge-cover-v2', semantic=bool(semantic))
     report['review'].append('Unverified dark stems. Check poles, missing views and repeated trees.')
+    if semantic:
+        # Preserve the first pass. Different detectors can miss different trees.
+        prior = side['streams'][0]
+        report['stem_screen']['prior_evidence'] = semantic_digest
+        stream['prior_reviews'] = [r['track'] for r in prior['semantic_tracks']
+                                   if r['decision'] in ('candidate', 'review')]
+        stream['possible_repeats'] = prior.get('possible_repeats', [])
+        for f, prev in zip(stream['samples'], prior['samples']):
+            f['possible_blockers_px'] = prev['possible_blockers_px']
+            f['flags'] = sorted(set(f['flags'] + prev['flags']))
+        report['review'].append('Both passes shown. Compare repeated sightings before counting.')
     contact(output, report['streams'])
     (output/'report.json').write_text(json.dumps(report, allow_nan=False, indent=2))
     render(output)
