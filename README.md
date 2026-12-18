@@ -8,13 +8,17 @@ TreeMap began with a drone survey and a clickable forest map. Aerial imagery is 
 
 [Verified results](docs/STATUS.md) · [Architecture](docs/PIPELINE.md) · [Roadmap](docs/ROADMAP.md) · [Design archive](docs/archive/README.md)
 
-![Original design concept for TreeMap with a coverage map, flight lines, live preview and selected tree](docs/concepts/live.png)
+## Walking inventory results
 
-*Original design concept for the live observer. The flight feed, telemetry and controls shown here are proposed. [See all three interface studies](docs/DESIGN.md).*
+A crew can finish a block and still have no clear view behind a parked van. TreeMap keeps the images behind each sighting, highlights stretches worth a second look and lets a reviewer request a return visit. The immediate goal is to reduce field time per accepted tree while tracking what the crew missed.
 
-## Current direction
+**Start with the [street experiment](docs/TRUNKS.md).** In 40 sampled pedestrian views, the original tracker placed a track near the marked trunk in 8 views and near the marked lamp in 15. The second detector placed a track near the marked trunk in 36 views and near the marked lamp in none. These are repeated views on one route. No citywide accuracy or geographic positioning claim follows from them.
 
-The next software milestone is to connect image-derived motion to the walking inventory without feeding it known positions. The parallel aerial milestone is to verify the canopy estimates on an authorized survey and compare them to independent image detections. The operations milestone is a complete offline assignment, correction, second review and reconciled GIS delivery. The [work ledger](TODO.md) distinguishes these goals from working examples.
+A separate CPU model trained on annotated close-ups reached 85.9% mask intersection over union. It also scored indoor fixtures as trees. Training with negative crops removed those false alarms but lost both prominent park trunks. Both models remain experiments. The optional walking workflow preserves evidence from both detection passes for human review.
+
+- [Check the measurements](docs/trunk-results.json) or [replay the footage](docs/WALK_BENCHMARK.md).
+- [Inspect stem proposals and linking](ground/stems.py), [training](ground/trunk_net.py) or [relative triangulation](ground/landmarks.py).
+- [Review remaining work](TODO.md). Priorities are a blinded street census, reducing duplicate review, and recovering geographic positions from a calibrated walk.
 
 ## Open the offline survey explorer
 
@@ -28,6 +32,10 @@ xdg-open captures/example/survey.html
 Select a numbered crown and switch between the map and an oblique height surface. Check which flight frames contain its peak. In Street review, select frame 26 to inspect the visibility failure. Compare two return paths around a simulated van. In Camera motion, inspect how the solver recovers a short path from pixels without reading camera positions.
 
 The four experiments are synthetic and independent. The display is a self-contained snapshot. For editable review open `captures/example/street/review/index.html`. The [journal guide](inventory/README.md) explains how to persist a review, link observations, assign returns and export CSV, JSON and GeoPackage records.
+
+![Original design concept for TreeMap with a coverage map, flight lines, live preview and selected tree](docs/concepts/live.png)
+
+*Original design concept for the live observer. The flight feed, telemetry and controls shown here are proposed. [See all three interface studies](docs/DESIGN.md).*
 
 ## The first working survey
 
