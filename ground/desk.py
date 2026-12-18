@@ -27,11 +27,11 @@ def build(folder):
             digest.update(hashlib.sha256(file.read_bytes()).digest())
             frames[sample["frame"]] = sample
 
-        def add(kind, pairs, reason):
+        def add(kind, pairs, reason, columns="columns"):
             views = []
             for frame, col in pairs:
                 sample = frames[frame]
-                if col is not None and (col not in sample["columns"] or not 0 <= col < width):
+                if col is not None and (col not in sample[columns] or not 0 <= col < width):
                     raise ValueError("invalid sighting")
                 views.append(dict(file=sample["image"], frame=frame, t=sample["pts_s"],
                                   x=None if col is None else 100*col/width))
@@ -41,9 +41,18 @@ def build(folder):
 
         for track in stream["tracks"]:
             add("Sighting", track, "Check identity across views. Watch for poles and repeated stems.")
+        for pair in stream.get("possible_repeats", []):
+            add("Possible repeat", pair["views"],
+                "Check whether these two track fragments show the same tree. No automatic merge.",
+                "baseline_columns")
+        for record in stream.get("semantic_tracks", []):
+            if record["decision"] == "review":
+                add("Uncertain", record["track"],
+                    "Weak trunk evidence. Inspect the marked position before requesting a return.",
+                    "baseline_columns")
         group = []
         for i, f in frames.items():
-            if f["flags"]:
+            if any(flag != "uncertain trunk" for flag in f["flags"]):
                 group.append((i, None))
             elif group:
                 add("Visibility", group, "Flagged preview interval")
@@ -69,3 +78,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     render(parser.parse_args().folder)
+
