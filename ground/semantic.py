@@ -96,7 +96,7 @@ def screen(stream, observations, overhead=None):
 
 def run(source, output, predict):
     raw = json.loads((source/'report.json').read_text())
-    if raw['kind'] not in ('flat', 'erp') or 'semantic' in raw:
+    if raw['kind'] not in ('flat', 'erp') or 'semantic' in raw or 'stem_screen' in raw:
         raise ValueError('requires original flat or equirectangular preview')
     digest = build(source)['source']
     output.mkdir(parents=True, exist_ok=False)
