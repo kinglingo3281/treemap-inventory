@@ -10,6 +10,7 @@ from PIL import Image
 
 from .desk import build, render
 from .video import contact
+from .relink import suggestions
 
 TREE = (4, 72)
 BLOCKER = (12, 20, 80, 83, 102)
@@ -118,6 +119,8 @@ def run(source, output, predict):
             Image.fromarray(mask.astype('uint8')).save(output/('labels-'+name))
         counts = screen(stream, observations, overhead)
         counts['flagged_samples'] = sum(bool(f['possible_blockers_px']) for f in stream['samples'])
+        stream['possible_repeats'] = suggestions(stream, output, raw['kind'] == 'erp')
+        counts['possible_repeats'] = len(stream['possible_repeats'])
         summary.append(counts)
         retained = {(i, x) for t in stream['tracks'] for i, x in t}
         for f in stream['samples']:
