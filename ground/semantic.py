@@ -58,14 +58,28 @@ def measure(mask, columns, wrap=False):
     return support, spans if outdoor >= .03 else []
 
 
-def screen(stream, observations):
+def canopy_support(mask, columns, wrap=False):
+    """Foliage overhead can request review but never establishes trunk identity."""
+    h, w = mask.shape
+    skyward = np.isin(mask[:int(.34*h)], TREE)
+    result = {}
+    for x in columns:
+        idx = np.arange(x-15, x+16)
+        idx = idx % w if wrap else idx[(idx >= 0) & (idx < w)]
+        result[x] = float(skyward[:, idx].mean())
+    return result
+
+
+def screen(stream, observations, overhead=None):
     records = []
     for track in stream['tracks']:
         votes = [observations[i][x] for i, x in track]
         hits = sum(v >= .5 for v in votes)
+        crown = [overhead[i][x] for i, x in track] if overhead else []
+        canopy_hint = sum(v >= .4 for v in crown) >= 2
         decision = 'candidate' if hits >= max(3, .6*len(track)) else (
-            'review' if max(votes) >= .2 else 'suppressed')
-        records.append(dict(track=track, support=votes, decision=decision))
+            'review' if max(votes) >= .2 or canopy_hint else 'suppressed')
+        records.append(dict(track=track, support=votes, overhead=crown, decision=decision))
     stream['tracks'] = [r['track'] for r in records if r['decision'] == 'candidate']
     stream['semantic_tracks'] = records
     # An uncertain sighting must remain accessible from the existing review UI.
@@ -87,7 +101,7 @@ def run(source, output, predict):
     output.mkdir(parents=True, exist_ok=False)
     summary = []
     for stream in raw['streams']:
-        observations = {}
+        observations, overhead = {}, {}
         for f in stream['samples']:
             name = f['image']
             shutil.copyfile(source/name, output/name)
@@ -97,11 +111,12 @@ def run(source, output, predict):
                     raise ValueError('invalid ADE20K labels')
             score, spans = measure(mask, f['columns'], raw['kind'] == 'erp')
             observations[f['frame']] = score
+            overhead[f['frame']] = canopy_support(mask, f['columns'], raw['kind'] == 'erp')
             f['possible_blockers_px'] = spans
             if spans:
                 f['flags'].append('possible vehicle/person obstruction')
             Image.fromarray(mask.astype('uint8')).save(output/('labels-'+name))
-        counts = screen(stream, observations)
+        counts = screen(stream, observations, overhead)
         counts['flagged_samples'] = sum(bool(f['possible_blockers_px']) for f in stream['samples'])
         summary.append(counts)
         retained = {(i, x) for t in stream['tracks'] for i, x in t}
