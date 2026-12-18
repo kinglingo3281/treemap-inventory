@@ -1,0 +1,211 @@
+{
+  "a120": {
+    "source": "a1e616bfff4dbe5f1eb075446c4911ef6c191bbf7a9dd00a696c2241512cfb86",
+    "first_pass_tracks": 3,
+    "ridge_tracks": 16,
+    "review_items": 22,
+    "original": {
+      "proposals": {
+        "samples": 20,
+        "stem_hits": 6,
+        "lamp_hits": 10,
+        "tolerance": 6
+      },
+      "linked": {
+        "samples": 20,
+        "stem_hits": 3,
+        "lamp_hits": 7,
+        "tolerance": 6
+      },
+      "track_count": 9
+    },
+    "experiment": {
+      "proposals": {
+        "samples": 20,
+        "stem_hits": 19,
+        "lamp_hits": 0,
+        "tolerance": 6
+      },
+      "linked": {
+        "samples": 20,
+        "stem_hits": 18,
+        "lamp_hits": 0,
+        "tolerance": 6
+      },
+      "track_count": 16
+    }
+  },
+  "a280": {
+    "source": "a8b70b341ca743127a342ca8b0d57923835d0ba50531325610e258cca0b84c18",
+    "first_pass_tracks": 7,
+    "ridge_tracks": 21,
+    "review_items": 30,
+    "original": {
+      "proposals": {
+        "samples": 20,
+        "stem_hits": 10,
+        "lamp_hits": 9,
+        "tolerance": 6
+      },
+      "linked": {
+        "samples": 20,
+        "stem_hits": 5,
+        "lamp_hits": 8,
+        "tolerance": 6
+      },
+      "track_count": 13
+    },
+    "experiment": {
+      "proposals": {
+        "samples": 20,
+        "stem_hits": 20,
+        "lamp_hits": 0,
+        "tolerance": 6
+      },
+      "linked": {
+        "samples": 20,
+        "stem_hits": 18,
+        "lamp_hits": 0,
+        "tolerance": 6
+      },
+      "track_count": 21
+    }
+  },
+  "park": {
+    "source": "952345572647d550f76a540642802dd9391f23ff971f4f083a7ae120456c17a1",
+    "first_pass_tracks": 6,
+    "ridge_tracks": 1,
+    "review_items": 10
+  },
+  "u106": {
+    "source": "dc89b27d81cc7b17bfbbc45c99fd9a0ecb08fec4380cd7d209be8cc44ae6b978",
+    "first_pass_tracks": 2,
+    "ridge_tracks": 4,
+    "review_items": 10
+  },
+  "u204": {
+    "source": "3d0326feba07d571c90bd29b2030ee70c226938f4208358b51372827b943f786",
+    "first_pass_tracks": 0,
+    "ridge_tracks": 0,
+    "review_items": 6
+  },
+  "u26": {
+    "source": "cb94fe22b16450354f125a4cec82a1226e0a536487b6de0f4ee81c2471373126",
+    "first_pass_tracks": 0,
+    "ridge_tracks": 0,
+    "review_items": 5
+  },
+  "u98": {
+    "source": "36dd4c6eb789c789f0ff5fe1a76b416a86de5aa8797cbfce9b072ab21791aa2b",
+    "first_pass_tracks": 1,
+    "ridge_tracks": 8,
+    "review_items": 11
+  },
+  "photos": {
+    "chosen_epoch": 14,
+    "threshold": 0.5,
+    "torch_version": "2.16.0+cpu",
+    "split": {
+      "test": 50,
+      "validation": 50,
+      "train": 190
+    },
+    "manifest_sha256": "6c85767415db1df15e722991707170f93e6d52f0fc9616efc2b8239d87575a1a",
+    "spatial_prior": {
+      "tp": 403757,
+      "fp": 85043,
+      "fn": 105655,
+      "iou": 0.6792053225223104,
+      "precision": 0.8260167757774141,
+      "recall": 0.7925942066539461
+    },
+    "test": {
+      "tp": 473423,
+      "fp": 41840,
+      "fn": 35989,
+      "iou": 0.8588141176812057,
+      "precision": 0.9187987493765319,
+      "recall": 0.9293518802069838
+    },
+    "track_stress": {
+      "park": {
+        "above_threshold": 2,
+        "total": 6
+      },
+      "hall": {
+        "above_threshold": 8,
+        "total": 8
+      },
+      "u26": {
+        "above_threshold": 7,
+        "total": 8
+      },
+      "u98": {
+        "above_threshold": 8,
+        "total": 8
+      },
+      "u106": {
+        "above_threshold": 10,
+        "total": 14
+      },
+      "u204": {
+        "above_threshold": 22,
+        "total": 22
+      }
+    }
+  },
+  "photos_and_negatives": {
+    "negative_crops": 60,
+    "chosen_epoch": 15,
+    "threshold": 0.5,
+    "torch_version": "2.16.0+cpu",
+    "split": {
+      "test": 50,
+      "validation": 50,
+      "train": 190
+    },
+    "manifest_sha256": "6c85767415db1df15e722991707170f93e6d52f0fc9616efc2b8239d87575a1a",
+    "spatial_prior": {
+      "tp": 347827,
+      "fp": 43823,
+      "fn": 161585,
+      "iou": 0.6287147414751416,
+      "precision": 0.8881067279458701,
+      "recall": 0.6828009548263488
+    },
+    "test": {
+      "tp": 459090,
+      "fp": 41949,
+      "fn": 50322,
+      "iou": 0.8326486639424987,
+      "precision": 0.9162759785166424,
+      "recall": 0.9012155190690443
+    },
+    "track_stress": {
+      "park": {
+        "above_threshold": 0,
+        "total": 6
+      },
+      "hall": {
+        "above_threshold": 0,
+        "total": 8
+      },
+      "u26": {
+        "above_threshold": 1,
+        "total": 8
+      },
+      "u98": {
+        "above_threshold": 2,
+        "total": 8
+      },
+      "u106": {
+        "above_threshold": 0,
+        "total": 14
+      },
+      "u204": {
+        "above_threshold": 1,
+        "total": 22
+      }
+    }
+  }
+}
