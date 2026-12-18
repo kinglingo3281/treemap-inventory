@@ -41,6 +41,8 @@ def build(folder):
 
         for track in stream["tracks"]:
             add("Sighting", track, "Check identity across views. Watch for poles and repeated stems.")
+        for track in stream.get("stem_reviews", []):
+            add("Uncertain", track, "Check the marked stem against the surrounding scene.")
         for pair in stream.get("possible_repeats", []):
             add("Possible repeat", pair["views"],
                 "Check whether these two track fragments show the same tree. No automatic merge.",
@@ -78,4 +80,3 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     render(parser.parse_args().folder)
-
