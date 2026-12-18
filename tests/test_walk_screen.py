@@ -64,3 +64,27 @@ class ScreenTests(unittest.TestCase):
             self.assertIn('review', result['landmarks']['bad'])
             target = point/np.linalg.norm(centers[1]-centers[0])
             self.assertLess(np.linalg.norm(result['landmarks']['p']['point']-target), .25)
+
+    def test_repeat_requires_unambiguous_endpoint(self):
+        from PIL import Image
+        from ground.relink import suggestions
+        with TemporaryDirectory() as d:
+            folder = Path(d)
+            image = np.random.default_rng(4).integers(0, 256, (100, 120), dtype=np.uint8)
+            Image.fromarray(image).save(folder/'p.png')
+            stream = dict(preview_px=[120, 100], semantic_tracks=[],
+                          samples=[dict(image='p.png', frame=i, pts_s=i*.2) for i in range(9)])
+            for j in [0, 4]:
+                stream['semantic_tracks'].append(dict(decision='candidate',
+                    track=[[i, 50] for i in range(j, j+3)]))
+            self.assertEqual(len(suggestions(stream, folder)), 1)
+            stream['semantic_tracks'].append(dict(decision='review',
+                track=[[i, 50] for i in range(5, 8)]))
+            self.assertEqual(suggestions(stream, folder), [])
+
+    def test_replay_regressions(self):
+        from ground.walk_benchmark import checks
+        self.assertFalse(checks('pano', []))
+        self.assertFalse(checks('sample-5s', []))
+        self.assertFalse(checks('u106', [dict(track=[[8, 310]], decision='suppressed')]))
+        self.assertTrue(checks('u106', [dict(track=[[8, 310]], decision='review')]))
