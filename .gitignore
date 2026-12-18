@@ -74,3 +74,12 @@ v*-pts.csv
 *.npz
 *.sqlite3-*
 *.jsonl
+
+# Local model training and evaluation
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+runs/
+checkpoints/
