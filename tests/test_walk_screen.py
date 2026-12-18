@@ -33,6 +33,12 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(len(stream['semantic_tracks']), 3)
         self.assertTrue(all(f['flags'] for f in stream['samples']))
 
+    def test_overhead_only_routes_to_review(self):
+        stream = dict(tracks=[[[i, 2] for i in range(3)]], samples=[])
+        result = screen(stream, {i: {2: 0.} for i in range(3)},
+                        {i: {2: .75} for i in range(3)})
+        self.assertEqual(result, dict(candidate=0, review=1, suppressed=0))
+
     def test_reject_parallel_or_repeated_rays(self):
         frames = [dict(center=[i, 0, 0], camera_to_first=np.eye(3)) for i in range(3)]
         lens = Lens(0, 0, 500, 0, 1.5)
